@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Alarm Buddy</title>
-<meta name="theme-color" content="#8b5cf6">
+<meta name="theme-color" content="#f7f5fc" id="themeColor">
 <meta name="description" content="Your voice-powered reminder assistant.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -13,214 +13,330 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Alarm Buddy">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
+<script>
+// Apply the saved theme before first paint so there's no flash.
+try { const t = localStorage.getItem('ab-theme'); if (t==='light'||t==='dark') document.documentElement.dataset.theme = t; } catch(e){}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-/* VOICE everyday and calm: a personal assistant you talk to, not a dashboard
-   IDEA a bedside alarm clock that listens: one big friendly button, a day laid out by the hour
-   PICTURE the large lavender microphone with breathing rings and a live transcript
-   COLOUR white and soft lavender-grey ground, lavender #8B5CF6 leads, deep violet ink, coral for overdue
-   TYPE Plus Jakarta Sans throughout, heavy for times and greeting
-   LAYOUT laptop: assistant card left (sticky), schedule right; phone: greeting, mic, input, lists */
-:root{color-scheme:light dark;--bg:light-dark(#faf9fd,#121019);--card:light-dark(#ffffff,#1c1827);--soft:light-dark(#f3eefe,#251d36);--line:light-dark(#ebe6f5,#2e2740);--ink:light-dark(#1d1630,#eeeaf6);--mute:light-dark(#6b6480,#a39cb6);--lav:#8b5cf6;--lavink:light-dark(#6d28d9,#c4b0ff);--coral:light-dark(#d9480f,#ff9b73);--ok:light-dark(#2f855a,#7ad3a2);--shadow:0 1px 2px rgb(40 20 80/.06),0 8px 24px rgb(40 20 80/.07)}
+/* VOICE everyday and calm: a premium personal assistant you talk to
+   IDEA a softly glowing companion orb on a bedside table, with your day laid out as a timeline
+   PICTURE the living lavender orb (breathes, swirls while thinking, ripples while listening) and the conversation under it
+   COLOUR mist-white ground with lavender light, frosted glass surfaces, lavender #8B5CF6 leads, violet ink, coral for overdue; plum night in dark
+   TYPE Plus Jakarta Sans, heavy for times and greeting
+   LAYOUT laptop: assistant panel left (sticky), up-next + timeline right; phone: greeting, orb, conversation, input, then the day */
+:root{color-scheme:light dark;
+--bg:light-dark(#f7f5fc,#0d0a14);
+--glass:light-dark(rgb(255 255 255/.72),rgb(28 22 42/.62));
+--solid:light-dark(#ffffff,#1a1526);
+--soft:light-dark(#f1ebff,#241b36);
+--line:light-dark(rgb(91 60 170/.11),rgb(200 180 255/.11));
+--ink:light-dark(#1b1530,#f0ebf9);
+--mute:light-dark(#6a6282,#a79dbe);
+--lav:#8b5cf6;--lav2:#a78bfa;
+--lavink:light-dark(#6d28d9,#c9b6ff);
+--coral:light-dark(#d9480f,#ff9b73);
+--a1:light-dark(rgb(167 139 250/.34),rgb(124 58 237/.30));
+--a2:light-dark(rgb(240 171 252/.26),rgb(192 38 211/.16));
+--a3:light-dark(rgb(196 181 253/.30),rgb(76 29 149/.35));
+--shadow:light-dark(0 1px 2px rgb(60 30 120/.05),0 1px 2px rgb(0 0 0/.3)),light-dark(0 12px 32px -8px rgb(60 30 120/.14),0 16px 40px -10px rgb(0 0 0/.55))}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.55 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;min-height:100svh;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(60vmax 50vmax at 8% -8%,var(--a1),transparent 60%),radial-gradient(50vmax 40vmax at 100% 10%,var(--a2),transparent 60%),radial-gradient(70vmax 50vmax at 50% 110%,var(--a3),transparent 60%)}
 button,input,select{font:inherit;color:inherit}
-button{cursor:pointer}
-:focus-visible{outline:3px solid color-mix(in srgb,var(--lav) 60%,transparent);outline-offset:2px}
-.wrap{max-width:1180px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) max(4vw,16px,env(safe-area-inset-right)) max(48px,env(safe-area-inset-bottom)) max(4vw,16px,env(safe-area-inset-left))}
-.install{display:flex;gap:14px;align-items:center;background:var(--soft);border-radius:20px;padding:14px 16px;margin-bottom:20px}
-.install .logo{flex:none}
-.install p{margin:0;font-size:14px;flex:1}
-.install b{display:block;font-size:15px}
-.install button{border:0;background:none;color:var(--lavink);font-weight:700;min-height:44px;padding:0 6px}
-.calbtns{display:grid;gap:10px;margin:4px 0 14px}
-.calbtns .btn{display:flex;align-items:center;justify-content:center;gap:10px;text-decoration:none;color:inherit;min-height:52px;font-size:16px}
-.calbtns .btn.pri{color:#fff}
-.calnote{font-size:13px;color:var(--mute);margin:0 0 14px}
-.calnote b{color:var(--ink)}
-.cal-desc{color:var(--lavink);font-weight:600;margin:-8px 0 16px}
-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
-.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px}
-.logo{width:36px;height:36px;border-radius:12px;background:var(--lav);display:grid;place-items:center;color:#fff}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--lav) 55%,transparent);outline-offset:2px}
 .icon{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.ibtn{width:44px;height:44px;border-radius:14px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;color:var(--mute)}
-.ibtn:hover{color:var(--lavink);border-color:color-mix(in srgb,var(--lav) 40%,var(--line))}
-.grid{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:28px;align-items:start}
-.assist{position:sticky;top:16px;background:var(--soft);border-radius:28px;padding:28px 24px 22px;text-align:center}
-h1{font-size:clamp(28px,3.4vw,36px);line-height:1.1;letter-spacing:-.02em;margin:0 0 4px;text-wrap:balance}
-.date{color:var(--mute);margin:0 0 18px}
-.micwrap{position:relative;width:184px;height:184px;margin:6px auto 10px;display:grid;place-items:center}
-.ring{position:absolute;inset:22px;border-radius:50%;background:var(--lav);opacity:.14;animation:breathe 4s ease-in-out infinite}
-.ring.r2{inset:4px;opacity:.07;animation-delay:.6s}
-.mic{position:relative;width:124px;height:124px;border-radius:50%;border:0;background:var(--lav);color:#fff;display:grid;place-items:center;box-shadow:0 10px 30px rgb(139 92 246/.38);transition:transform .2s}
-.mic:hover{transform:scale(1.04)}
-.mic:active{transform:scale(.97)}
-.mic .icon{width:46px;height:46px;stroke-width:1.8}
-.mic[disabled]{background:color-mix(in srgb,var(--lav) 35%,var(--card));box-shadow:none;cursor:not-allowed}
-.listening .ring{animation:pulse 1.4s ease-out infinite;opacity:.35}
-.listening .ring.r2{animation-delay:.5s}
-.thinking .ring{animation:breathe 1s ease-in-out infinite}
-@keyframes breathe{0%,100%{transform:scale(.94)}50%{transform:scale(1.04)}}
-@keyframes pulse{0%{transform:scale(.8);opacity:.45}100%{transform:scale(1.3);opacity:0}}
-.bars{display:none;gap:4px;height:24px;align-items:center;justify-content:center;margin-bottom:6px}
-.listening .bars{display:flex}
-.bars i{width:4px;height:8px;border-radius:2px;background:var(--lav);animation:bar 0.9s ease-in-out infinite}
-.bars i:nth-child(2){animation-delay:.15s}.bars i:nth-child(3){animation-delay:.3s}.bars i:nth-child(4){animation-delay:.45s}.bars i:nth-child(5){animation-delay:.6s}
-@keyframes bar{0%,100%{height:6px}50%{height:22px}}
-.prompt{font-size:17px;font-weight:600;margin:0}
-.heard{min-height:24px;color:var(--mute);margin:4px 0 16px;font-size:15px}
-.heard.live{color:var(--ink);font-weight:500}
-form.say{display:flex;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:6px 6px 6px 16px;box-shadow:var(--shadow)}
-form.say input{flex:1;border:0;background:none;font-size:16px;padding:8px 0;outline:none}
-form.say button{border:0;border-radius:13px;background:var(--lav);color:#fff;width:44px;height:44px;display:grid;place-items:center;flex:none}
-.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0 4px}
-.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 13px;font-size:13px;color:var(--mute);min-height:36px}
+.wrap{max-width:1200px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) max(4vw,16px,env(safe-area-inset-right)) max(48px,env(safe-area-inset-bottom)) max(4vw,16px,env(safe-area-inset-left))}
+.glass{background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);border:1px solid var(--line);box-shadow:var(--shadow)}
+
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}
+.brand{display:flex;align-items:center;gap:11px;font-weight:800;font-size:18px;letter-spacing:-.01em}
+.logo{width:38px;height:38px;border-radius:13px;display:grid;place-items:center;color:#fff;background:radial-gradient(circle at 32% 28%,#d8c7ff,transparent 45%),radial-gradient(circle at 70% 80%,#e9a8ff,transparent 50%),#8b5cf6;box-shadow:0 6px 16px -4px rgb(139 92 246/.6)}
+.logo .icon{width:19px;height:19px}
+.hright{display:flex;align-items:center;gap:8px}
+.seg{display:flex;padding:4px;border-radius:14px;gap:2px}
+.seg button{width:38px;height:36px;border:0;border-radius:10px;background:none;color:var(--mute);display:grid;place-items:center}
+.seg button .icon{width:18px;height:18px}
+.seg button[aria-pressed=true]{background:var(--lav);color:#fff;box-shadow:0 4px 12px -4px rgb(139 92 246/.7)}
+.ibtn{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;color:var(--mute);border:1px solid var(--line)}
+.ibtn:hover,.seg button:hover{color:var(--lavink)}
+
+.grid{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:26px;align-items:start}
+.assist{position:sticky;top:16px;border-radius:32px;padding:26px 22px 20px;text-align:center;overflow:hidden}
+h1{font-size:clamp(28px,3.2vw,36px);line-height:1.08;letter-spacing:-.025em;margin:0;font-weight:800;text-wrap:balance}
+.date{color:var(--mute);margin:4px 0 4px;font-weight:500}
+
+/* the orb */
+.stage{position:relative;height:230px;display:grid;place-items:center;margin:4px 0 2px}
+.halo{position:absolute;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,rgb(167 139 250/.38),transparent 68%);animation:halo 6s ease-in-out infinite}
+.ripple{position:absolute;width:150px;height:150px;border-radius:50%;border:2px solid rgb(139 92 246/.5);opacity:0}
+.orb{position:relative;width:150px;height:150px;border:0;padding:0;border-radius:50%;display:grid;place-items:center;color:#fff;
+background:radial-gradient(circle at 30% 24%,rgb(255 255 255/.95) 0,rgb(237 228 255/.75) 9%,transparent 30%),radial-gradient(circle at 76% 78%,rgb(244 170 255/.9) 0,transparent 46%),radial-gradient(circle at 18% 80%,rgb(129 140 248/.75) 0,transparent 42%),radial-gradient(circle at 50% 50%,#a78bfa 0,#8b5cf6 52%,#6d28d9 100%);
+box-shadow:inset -10px -14px 30px rgb(76 29 149/.45),inset 8px 10px 24px rgb(255 255 255/.35),0 22px 50px -12px rgb(109 40 217/.6);animation:morph 9s ease-in-out infinite;transition:transform .35s cubic-bezier(.3,1.4,.5,1)}
+.orb::before{content:"";position:absolute;inset:8%;border-radius:inherit;background:conic-gradient(from 0deg,transparent 0 20%,rgb(255 255 255/.28) 30%,transparent 42% 64%,rgb(240 171 252/.35) 74%,transparent 86%);animation:spin 14s linear infinite}
+.orb .icon{position:relative;width:44px;height:44px;stroke-width:1.8;filter:drop-shadow(0 2px 6px rgb(60 20 120/.35))}
+.orb:hover{transform:scale(1.03)}
+.orb:active{transform:scale(.97)}
+.orb[disabled]{cursor:not-allowed;filter:saturate(.4) brightness(1.05)}
+.listening .orb{transform:scale(1.07);animation-duration:3.2s}
+.listening .orb::before{animation-duration:4s}
+.listening .ripple{animation:ripple 1.8s ease-out infinite}
+.listening .ripple.r2{animation-delay:.6s}.listening .ripple.r3{animation-delay:1.2s}
+.thinking .orb{animation:morph 2.4s ease-in-out infinite,breathe 1.2s ease-in-out infinite}
+.thinking .orb::before{animation-duration:1.4s}
+.speaking .orb{animation:morph 5s ease-in-out infinite,talk .5s ease-in-out infinite alternate}
+@keyframes morph{0%,100%{border-radius:50% 50% 50% 50%/50% 50% 50% 50%}25%{border-radius:56% 44% 52% 48%/46% 54% 46% 54%}50%{border-radius:47% 53% 44% 56%/54% 46% 56% 44%}75%{border-radius:52% 48% 57% 43%/48% 55% 45% 52%}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes halo{0%,100%{transform:scale(.95);opacity:.85}50%{transform:scale(1.08);opacity:1}}
+@keyframes ripple{0%{transform:scale(.95);opacity:.7}100%{transform:scale(1.6);opacity:0}}
+@keyframes breathe{0%,100%{transform:scale(.98)}50%{transform:scale(1.04)}}
+@keyframes talk{from{transform:scale(1)}to{transform:scale(1.045)}}
+.status{font-size:13px;font-weight:600;color:var(--lavink);min-height:20px;margin:0 0 10px;display:flex;align-items:center;justify-content:center;gap:6px}
+.status .dot{width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.8}
+.listening .status .dot{animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.2}}
+
+/* conversation */
+.chat{display:flex;flex-direction:column;gap:8px;text-align:left;margin:0 0 14px;min-height:56px}
+.bubble{max-width:88%;padding:11px 14px;border-radius:18px;font-size:15px;line-height:1.45;overflow-wrap:anywhere}
+.bubble.you{align-self:flex-end;background:var(--solid);border:1px solid var(--line);border-bottom-right-radius:6px}
+.bubble.you.live{color:var(--mute);font-style:italic}
+.bubble.bot{align-self:flex-start;background:var(--soft);color:var(--ink);border-bottom-left-radius:6px;display:flex;gap:10px;align-items:flex-start}
+.bubble.bot::before{content:"";flex:none;width:16px;height:16px;margin-top:2px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#fff,transparent 45%),#8b5cf6}
+.bubble.fade{animation:pop .35s cubic-bezier(.3,1.3,.5,1)}
+@keyframes pop{from{transform:translateY(6px) scale(.97);opacity:0}}
+.quick{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:-4px 0 14px}
+.quick:empty{display:none}
+
+form.say{display:flex;gap:8px;align-items:center;background:var(--solid);border:1px solid var(--line);border-radius:20px;padding:6px 6px 6px 16px;box-shadow:0 4px 18px -8px rgb(60 30 120/.18)}
+form.say input{flex:1;border:0;background:none;font-size:16px;padding:9px 0;outline:none}
+form.say button{border:0;border-radius:14px;background:var(--lav);color:#fff;width:44px;height:44px;display:grid;place-items:center;flex:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0 2px}
+.chip{border:1px solid var(--line);background:var(--glass);border-radius:999px;padding:8px 13px;font-size:13px;color:var(--mute);min-height:38px;font-weight:500}
 .chip:hover{color:var(--lavink);border-color:color-mix(in srgb,var(--lav) 45%,var(--line))}
-.note{display:flex;gap:10px;text-align:left;font-size:13px;color:var(--mute);margin-top:18px;padding-top:16px;border-top:1px solid color-mix(in srgb,var(--lav) 18%,transparent)}
-.note .icon{width:18px;height:18px;margin-top:2px;color:var(--lavink)}
+.chip.solid{background:var(--lav);color:#fff;border-color:var(--lav);font-weight:600}
+.note{display:flex;gap:10px;text-align:left;font-size:13px;color:var(--mute);margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.note .icon{width:18px;height:18px;margin-top:1px;color:var(--lavink)}
 .note b{color:var(--ink);font-weight:600}
-.sound{display:none;margin-top:10px;font-size:13px;background:var(--card);border-radius:12px;padding:8px 12px;color:var(--lavink)}
+.sound{display:none;margin-top:12px;font-size:13px;background:var(--soft);border-radius:12px;padding:8px 12px;color:var(--lavink);font-weight:500}
 .sound.show{display:block}
-section.list{background:var(--card);border-radius:24px;padding:22px 22px 10px;box-shadow:var(--shadow);margin-bottom:20px}
-.lh{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:6px}
-h2{font-size:20px;margin:0;letter-spacing:-.01em}
-.count{color:var(--mute);font-size:14px}
-.lh .add{border:0;background:none;color:var(--lavink);font-weight:600;font-size:14px;min-height:44px;padding:0 4px}
+
+/* right column */
+.install{display:flex;gap:14px;align-items:center;border-radius:22px;padding:14px 16px;margin-bottom:20px}
+.install p{margin:0;font-size:14px;flex:1;color:var(--mute)}
+.install b{display:block;font-size:15px;color:var(--ink)}
+.install button{border:0;background:none;color:var(--lavink);font-weight:700;min-height:44px;padding:0 6px}
+.next{border-radius:26px;padding:20px 22px;margin-bottom:20px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;position:relative;overflow:hidden}
+.next::after{content:"";position:absolute;right:-40px;top:-60px;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,rgb(167 139 250/.28),transparent 65%);pointer-events:none}
+.next .ring{width:58px;height:58px;border-radius:18px;background:var(--soft);color:var(--lavink);display:grid;place-items:center}
+.next .ring .icon{width:26px;height:26px}
+.next .lbl{font-size:13px;font-weight:600;color:var(--mute);margin:0}
+.next .tt{font-size:20px;font-weight:700;letter-spacing:-.01em;margin:1px 0 2px;line-height:1.25;overflow-wrap:anywhere}
+.next .when{font-size:14px;color:var(--mute);margin:0}
+.next .count{text-align:right;white-space:nowrap}
+.next .count b{display:block;font-size:clamp(22px,3vw,30px);letter-spacing:-.02em;color:var(--lavink);line-height:1.1}
+.next .count span{font-size:13px;color:var(--mute)}
+.next.empty{grid-template-columns:auto 1fr}
+
+section.list{border-radius:28px;padding:22px 22px 12px;margin-bottom:20px}
+.lh{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:8px}
+h2{font-size:20px;margin:0;letter-spacing:-.015em;font-weight:800}
+.count2{color:var(--mute);font-size:14px}
+.lh .add{border:0;background:none;color:var(--lavink);font-weight:700;font-size:14px;min-height:44px;padding:0 4px}
 ul{list-style:none;margin:0;padding:0}
-.row{display:grid;grid-template-columns:44px minmax(86px,max-content) minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
-.row:first-child{border-top:0}
-.row.flash{animation:flash 1.6s ease-out}
+.sample{font-size:13px;color:var(--mute);margin:-2px 0 12px}
+.sample button{border:0;background:none;color:var(--lavink);font-weight:700;padding:0;font-size:13px;text-decoration:underline}
+
+/* timeline */
+.tl{position:relative}
+.tl::before{content:"";position:absolute;left:21px;top:22px;bottom:22px;width:2px;border-radius:2px;background:var(--line)}
+.row{position:relative;display:grid;grid-template-columns:44px minmax(86px,max-content) minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px 0}
+.row.flash .body{animation:flash 1.8s ease-out;border-radius:10px}
 @keyframes flash{0%{background:color-mix(in srgb,var(--lav) 22%,transparent)}100%{background:transparent}}
-.tick{width:30px;height:30px;border-radius:50%;border:2px solid color-mix(in srgb,var(--lav) 55%,var(--line));background:none;display:grid;place-items:center;color:#fff;margin:0 auto;padding:0;position:relative}
+.tick{position:relative;width:30px;height:30px;border-radius:50%;border:2px solid color-mix(in srgb,var(--lav) 50%,var(--line));background:var(--solid);display:grid;place-items:center;color:#fff;margin:0 auto;padding:0;transition:transform .2s}
 .tick::after{content:"";position:absolute;inset:-7px}
-.tick .icon{width:16px;height:16px;stroke-width:3;opacity:0}
-.tick:hover{border-color:var(--lav)}
+.tick .icon{width:15px;height:15px;stroke-width:3;opacity:0;transition:opacity .15s}
+.tick:hover{border-color:var(--lav);transform:scale(1.08)}
 .done .tick{background:var(--lav);border-color:var(--lav)}
 .done .tick .icon{opacity:1}
-.time{font-weight:700;font-size:19px;white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
-.time small{display:block;font-size:12px;font-weight:500;color:var(--mute);letter-spacing:0}
+.time{font-weight:800;font-size:18px;white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:-.015em}
+.time small{display:block;font-size:12px;font-weight:600;color:var(--mute);letter-spacing:0}
 .t{font-weight:600;overflow-wrap:anywhere}
-.done .t{text-decoration:line-through;color:var(--mute)}
+.done .t{text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--mute) 60%,transparent);color:var(--mute)}
 .done .time{color:var(--mute)}
 .meta{display:flex;flex-wrap:wrap;gap:6px 10px;font-size:13px;color:var(--mute);margin-top:2px}
 .meta span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 .meta .icon{width:14px;height:14px}
-.tag{border-radius:999px;padding:1px 9px;font-weight:600;font-size:12px}
-.tag.next{background:var(--soft);color:var(--lavink)}
+.tag{border-radius:999px;padding:1px 9px;font-weight:700;font-size:12px}
+.tag.next{background:var(--lav);color:#fff}
 .tag.late{background:color-mix(in srgb,var(--coral) 14%,transparent);color:var(--coral)}
 .tag.snz{background:var(--soft);color:var(--lavink)}
 .acts{display:flex;gap:2px}
 .acts button{width:40px;height:40px;border:0;background:none;border-radius:12px;color:var(--mute);display:grid;place-items:center}
 .acts button:hover{background:var(--soft);color:var(--lavink)}
 .acts .icon{width:18px;height:18px}
+.nowline{position:relative;display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:center;margin:2px 0;color:var(--lavink);font-size:12px;font-weight:700}
+.nowline i{width:12px;height:12px;border-radius:50%;background:var(--lav);margin:0 auto;box-shadow:0 0 0 4px color-mix(in srgb,var(--lav) 22%,transparent)}
+.nowline span{display:flex;align-items:center;gap:10px}
+.nowline span::after{content:"";flex:1;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--lav),transparent)}
 .empty{color:var(--mute);padding:14px 0 18px;margin:0}
-.row.nt{grid-template-columns:minmax(86px,max-content) minmax(0,1fr) auto}
+.group{font-size:13px;font-weight:700;color:var(--mute);padding:12px 0 2px}
+.group:first-child{padding-top:2px}
+.row.nt{grid-template-columns:minmax(86px,max-content) minmax(0,1fr) auto;border-top:1px solid var(--line)}
+.group+.row.nt{border-top:0}
 .cl .t{color:var(--mute)}
-.undo{border:0;background:none;color:var(--lavink);font-weight:600;font-size:14px;min-height:40px}
-.sample{font-size:13px;color:var(--mute);margin:-4px 0 14px}
-.sample button{border:0;background:none;color:var(--lavink);font-weight:600;padding:0;font-size:13px;text-decoration:underline}
-.scrim{position:fixed;inset:0;background:rgb(20 12 40/.42);display:none;place-items:center;padding:16px;z-index:20}
-.scrim.open{display:grid}
-.sheet{background:var(--card);border-radius:26px;padding:24px;width:min(460px,100%);max-height:calc(100% - 32px);overflow:auto;box-shadow:0 20px 60px rgb(20 10 50/.3)}
-.sheet h3{font-size:22px;margin:0 0 16px;letter-spacing:-.01em}
+.undo{border:0;background:none;color:var(--lavink);font-weight:700;font-size:14px;min-height:40px}
+details.list>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:baseline;gap:12px;min-height:30px}
+details.list>summary::-webkit-details-marker{display:none}
+details.list>summary .chev{color:var(--mute);font-size:14px;font-weight:600}
+details.list[open]>summary{margin-bottom:8px}
+
+/* sheets */
+.scrim{position:fixed;inset:0;background:rgb(16 8 36/.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:none;place-items:center;padding:16px;z-index:20}
+.scrim.open{display:grid;animation:fade .2s}
+@keyframes fade{from{opacity:0}}
+.sheet{background:var(--solid);border:1px solid var(--line);border-radius:28px;padding:24px;width:min(460px,100%);max-height:calc(100% - 32px);overflow:auto;box-shadow:0 30px 80px -20px rgb(20 10 50/.45);animation:rise .28s cubic-bezier(.3,1.25,.5,1)}
+@keyframes rise{from{transform:translateY(14px) scale(.98);opacity:0}}
+.sheet h3{font-size:22px;margin:0 0 16px;letter-spacing:-.015em;font-weight:800}
 label.f{display:block;font-size:14px;font-weight:600;margin:0 0 14px}
-label.f input,label.f select{display:block;width:100%;margin-top:6px;font-size:16px;font-weight:400;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);min-height:46px}
+label.f input,label.f select{display:block;width:100%;margin-top:6px;font-size:16px;font-weight:400;padding:11px 12px;border:1px solid var(--line);border-radius:13px;background:var(--bg);min-height:46px}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
 .days{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 16px}
-.days button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--bg);font-size:13px;font-weight:600}
+.days button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--bg);font-size:13px;font-weight:700}
 .days button[aria-pressed=true]{background:var(--lav);border-color:var(--lav);color:#fff}
 .btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;margin-top:6px}
-.btn{min-height:46px;padding:0 18px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-weight:600}
-.btn.pri{background:var(--lav);border-color:var(--lav);color:#fff}
+.btn{min-height:46px;padding:0 18px;border-radius:14px;border:1px solid var(--line);background:var(--solid);font-weight:700}
+.btn.pri{background:var(--lav);border-color:var(--lav);color:#fff;box-shadow:0 8px 20px -8px rgb(139 92 246/.7)}
 .btn.del{margin-right:auto;color:var(--coral);border-color:transparent;padding:0 6px}
-.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-weight:600;font-size:15px}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid var(--line);font-weight:600;font-size:15px}
 .sw small{display:block;font-weight:400;color:var(--mute);font-size:13px}
 .sw input[type=checkbox]{width:44px;height:26px;accent-color:var(--lav);flex:none}
 .sw select{min-height:42px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:0 10px;font-size:15px;flex:none}
+.pill{font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;white-space:nowrap;background:var(--soft);color:var(--mute)}
+.pill.on{background:color-mix(in srgb,#22c55e 16%,transparent);color:light-dark(#15803d,#86efac)}
 .alarm{text-align:center;width:min(420px,100%)}
-.bell{width:96px;height:96px;margin:6px auto 14px;border-radius:50%;background:var(--soft);color:var(--lav);display:grid;place-items:center}
-.bell .icon{width:46px;height:46px;animation:ring 1.2s ease-in-out infinite;transform-origin:50% 10%}
+.alarm .orb{width:110px;height:110px;margin:4px auto 16px;cursor:default;animation:morph 3s ease-in-out infinite,talk .6s ease-in-out infinite alternate}
+.alarm .orb .icon{width:40px;height:40px;animation:ring 1.2s ease-in-out infinite;transform-origin:50% 12%}
 @keyframes ring{0%,50%,100%{transform:rotate(0)}10%,30%{transform:rotate(14deg)}20%,40%{transform:rotate(-14deg)}}
 .alarm .when{color:var(--lavink);font-weight:700;margin:0}
 .alarm h3{font-size:clamp(24px,5vw,30px);line-height:1.15;margin:6px 0 8px;text-wrap:balance}
 .alarm .sub{color:var(--mute);font-size:14px;margin:0 0 20px}
 .alarm .btns{flex-direction:column;align-items:stretch}
-.alarm .btn{min-height:52px;font-size:16px}
+.alarm .btn{min-height:54px;font-size:16px}
 .alarm .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .stop{border:0;background:none;color:var(--mute);font-size:14px;text-decoration:underline;min-height:40px}
-.toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,140%);background:var(--ink);color:var(--bg);border-radius:16px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:8px;max-width:calc(100% - 32px);width:max-content;box-shadow:0 10px 30px rgb(0 0 0/.25);transition:transform .25s,opacity .25s,visibility .25s;z-index:30;font-size:14px;opacity:0;visibility:hidden;pointer-events:none}
+.calbtns{display:grid;gap:10px;margin:4px 0 14px}
+.calbtns .btn{display:flex;align-items:center;justify-content:center;gap:10px;text-decoration:none;color:inherit;min-height:52px;font-size:16px}
+.calbtns .btn.pri{color:#fff}
+.calnote{font-size:13px;color:var(--mute);margin:0 0 14px}
+.calnote b{color:var(--ink)}
+.cal-desc{color:var(--lavink);font-weight:600;margin:-8px 0 16px}
+.toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translate(-50%,140%);background:var(--ink);color:var(--bg);border-radius:16px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:8px;max-width:calc(100% - 32px);width:max-content;box-shadow:0 10px 30px rgb(0 0 0/.25);transition:transform .25s,opacity .25s,visibility .25s;z-index:30;font-size:14px;opacity:0;visibility:hidden;pointer-events:none}
 .toast.show{transform:translate(-50%,0);opacity:1;visibility:visible;pointer-events:auto}
-.toast button{border:0;background:none;color:color-mix(in srgb,var(--lav) 70%,var(--bg));font-weight:700;min-height:38px;padding:0 8px;white-space:nowrap}
-@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.assist{position:static}}
-@media(max-width:600px){.wrap{padding-top:14px}.assist{padding:22px 16px 18px;border-radius:24px}.micwrap{width:156px;height:156px}.mic{width:108px;height:108px}section.list{padding:18px 14px 6px;border-radius:20px}.row{grid-template-columns:36px minmax(0,1fr) auto;gap:4px 10px}.row .time{grid-column:2;font-size:17px}.row .body{grid-column:2}.row .acts{grid-column:3;grid-row:1/3}.row .tick{grid-row:1/3}.row.nt{grid-template-columns:minmax(0,1fr) auto}.row.nt .time,.row.nt .body{grid-column:1}.row.nt .acts{grid-column:2}.time small{display:inline;margin-left:6px}.two{grid-template-columns:1fr}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.toast button{border:0;background:none;color:color-mix(in srgb,var(--lav) 70%,var(--bg));font-weight:800;min-height:38px;padding:0 8px;white-space:nowrap}
+
+@media(max-width:920px){.grid{grid-template-columns:minmax(0,1fr)}.assist{position:static}}
+@media(max-width:600px){
+.wrap{padding-top:max(14px,env(safe-area-inset-top))}
+header{margin-bottom:16px}
+.brand span.name{font-size:17px}
+.assist{padding:22px 16px 18px;border-radius:28px}
+.stage{height:196px}.orb{width:128px;height:128px}.halo{width:176px;height:176px}.ripple{width:128px;height:128px}
+section.list{padding:18px 14px 8px;border-radius:24px}
+.next{padding:16px;gap:12px;border-radius:24px;grid-template-columns:auto minmax(0,1fr)}
+.next .ring{width:48px;height:48px;border-radius:15px}
+.next .count{grid-column:1/-1;text-align:left;display:flex;align-items:baseline;gap:8px;padding-top:10px;border-top:1px solid var(--line)}
+.next .count b{display:inline;font-size:22px}
+.row{grid-template-columns:40px minmax(0,1fr) auto;gap:2px 10px}
+.tl::before{left:19px}
+.row .time{grid-column:2;font-size:17px}.row .body{grid-column:2}.row .acts{grid-column:3;grid-row:1/3}.row .tick{grid-row:1/3}
+.nowline{grid-template-columns:40px 1fr;gap:10px}
+.row.nt{grid-template-columns:minmax(0,1fr) auto}.row.nt .time,.row.nt .body{grid-column:1}.row.nt .acts,.row.nt .undo{grid-column:2;grid-row:1/3}
+.time small{display:inline;margin-left:6px}
+.acts button{width:36px}
+.two{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
 <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
-<symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/></symbol>
+<symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2.5"/></symbol>
 <symbol id="i-send" viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></symbol>
 <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9M10 20a2 2 0 0 0 4 0"/></symbol>
 <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
 <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4M13.5 6.5l4 4"/></symbol>
 <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
-<symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
 <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M4 11V9a3 3 0 0 1 3-3h12M16 3l3 3-3 3M20 13v2a3 3 0 0 1-3 3H5M8 21l-3-3 3-3"/></symbol>
 <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4M12 13v4M10 15h4"/></symbol>
 <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
+<symbol id="i-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17A8.5 8.5 0 0 0 12 3.5z" fill="currentColor"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
 </svg>
 
 <div class="wrap">
   <header>
-    <div class="brand"><span class="logo"><svg class="icon"><use href="#i-bell"/></svg></span>Alarm Buddy</div>
-    <button class="ibtn" id="openSettings" aria-label="Reminder settings"><svg class="icon"><use href="#i-gear"/></svg></button>
+    <div class="brand"><span class="logo"><svg class="icon"><use href="#i-bell"/></svg></span><span class="name">Alarm Buddy</span></div>
+    <div class="hright">
+      <div class="seg glass" role="group" aria-label="Theme" id="themeSeg">
+        <button data-theme-opt="light" aria-label="Light theme" aria-pressed="false"><svg class="icon"><use href="#i-sun"/></svg></button>
+        <button data-theme-opt="dark" aria-label="Dark theme" aria-pressed="false"><svg class="icon"><use href="#i-moon"/></svg></button>
+        <button data-theme-opt="auto" aria-label="Match device theme" aria-pressed="true"><svg class="icon"><use href="#i-auto"/></svg></button>
+      </div>
+      <button class="ibtn glass" id="openSettings" aria-label="Settings"><svg class="icon"><use href="#i-gear"/></svg></button>
+    </div>
   </header>
 
-    <div class="install" id="install" hidden>
-        <span class="logo"><svg class="icon"><use href="#i-bell"/></svg></span>
-        <p><b>Put Alarm Buddy on your Home Screen</b>Tap the Share button, then “Add to Home Screen”. It opens like an app.</p>
-        <button id="installOk">Got it</button>
-      </div>
+  <div class="install glass" id="install" hidden>
+    <span class="logo"><svg class="icon"><use href="#i-bell"/></svg></span>
+    <p><b>Put Alarm Buddy on your Home Screen</b>Tap the Share button, then “Add to Home Screen”. It opens like an app.</p>
+    <button id="installOk">Got it</button>
+  </div>
+
   <div class="grid">
-    <aside class="assist" id="assist">
+    <aside class="assist glass" id="assist">
       <h1 id="greet">Hello there</h1>
       <p class="date" id="today"></p>
-      <div class="micwrap">
-        <span class="ring"></span><span class="ring r2"></span>
-        <button class="mic" id="mic" aria-label="Speak to Alarm Buddy"><svg class="icon"><use href="#i-mic"/></svg></button>
+      <div class="stage">
+        <span class="halo"></span><span class="ripple"></span><span class="ripple r2"></span><span class="ripple r3"></span>
+        <button class="orb" id="mic" aria-label="Speak to Alarm Buddy"><svg class="icon"><use href="#i-mic"/></svg></button>
       </div>
-      <div class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-      <p class="prompt" id="prompt">Tap the mic and tell me what you need to do</p>
-      <p class="heard" id="heard" aria-live="polite">Try “Remind me to call Mum tomorrow at 7 pm”</p>
+      <p class="status" id="status"><span class="dot"></span><span id="statusText">Tap to talk</span></p>
+      <div class="chat" id="chat" aria-live="polite"></div>
+      <div class="quick" id="quick"></div>
       <form class="say" id="sayForm" autocomplete="off">
-        <input id="say" type="text" placeholder="Or type it here…" aria-label="Type a reminder">
-        <button type="submit" aria-label="Add reminder"><svg class="icon"><use href="#i-send"/></svg></button>
+        <input id="say" type="text" placeholder="Or type what you need…" aria-label="Type a reminder">
+        <button type="submit" aria-label="Send"><svg class="icon"><use href="#i-send"/></svg></button>
       </form>
       <div class="chips" id="chips"></div>
-      <div class="sound" id="soundNote">Tap anywhere once so I can speak your reminders out loud.</div>
-      <div class="note"><svg class="icon"><use href="#i-info"/></svg><div><b>Alarm Buddy rings only while it’s open on screen.</b> To be alerted when it’s closed, tap the calendar button on a task and your phone’s calendar will remind you. Tasks are saved on this device.</div></div>
+      <div class="sound" id="soundNote">Tap anywhere once so I can speak out loud.</div>
+      <div class="note"><svg class="icon"><use href="#i-info"/></svg><div><b>I ring only while I’m open on screen.</b> For alerts when I’m closed, tap the calendar button on a task and your phone’s calendar will remind you.</div></div>
     </aside>
 
     <main>
-      <section class="list" aria-labelledby="h-today">
+      <div class="next glass" id="next"></div>
+      <section class="list glass" aria-labelledby="h-today">
         <div class="lh"><h2 id="h-today">Today</h2><button class="add" id="addManual">+ Add manually</button></div>
-        <p class="sample" id="sampleNote" hidden>These are sample tasks so you can see how it works. <button id="clearSamples">Clear samples</button></p>
-        <ul id="todayList"></ul>
+        <p class="sample" id="sampleNote" hidden>Sample tasks so you can see how it works. <button id="clearSamples">Clear samples</button></p>
+        <ul id="todayList" class="tl"></ul>
       </section>
-      <section class="list" aria-labelledby="h-up">
-        <div class="lh"><h2 id="h-up">Upcoming</h2><span class="count" id="upCount"></span></div>
+      <section class="list glass" aria-labelledby="h-up">
+        <div class="lh"><h2 id="h-up">Upcoming</h2><span class="count2" id="upCount"></span></div>
         <ul id="upList"></ul>
       </section>
-      <section class="list" aria-labelledby="h-done">
-        <div class="lh"><h2 id="h-done">Completed</h2><span class="count" id="doneCount"></span></div>
+      <details class="list glass" id="doneBox">
+        <summary><h2>Completed</h2><span class="chev" id="doneCount">Show</span></summary>
         <ul id="doneList"></ul>
-      </section>
+      </details>
     </main>
   </div>
 </div>
@@ -228,9 +344,7 @@ label.f input,label.f select{display:block;width:100%;margin-top:6px;font-size:1
 <div class="scrim" id="editScrim" role="dialog" aria-modal="true" aria-labelledby="editTitle">
   <form class="sheet" id="editForm">
     <h3 id="editTitle">Edit reminder</h3>
-    <label class="f">What
-      <input id="f-title" type="text" required maxlength="120">
-    </label>
+    <label class="f">What<input id="f-title" type="text" required maxlength="120"></label>
     <div class="two">
       <label class="f" id="f-date-l">Date<input id="f-date" type="date" required></label>
       <label class="f">Time<input id="f-time" type="time" required></label>
@@ -254,7 +368,8 @@ label.f input,label.f select{display:block;width:100%;margin-top:6px;font-size:1
 
 <div class="scrim" id="setScrim" role="dialog" aria-modal="true" aria-labelledby="setTitle">
   <div class="sheet">
-    <h3 id="setTitle">Reminder settings</h3>
+    <h3 id="setTitle">Settings</h3>
+    <div class="sw"><span>Smart understanding<small id="aiNote">Checking…</small></span><span class="pill" id="aiPill">…</span></div>
     <label class="sw">Speak reminders aloud<input type="checkbox" id="s-voice"></label>
     <label class="sw">Play a chime<input type="checkbox" id="s-chime"></label>
     <label class="sw"><span>Keep reminding me<small>If I dismiss without finishing, ask again</small></span><input type="checkbox" id="s-persist"></label>
@@ -278,7 +393,7 @@ label.f input,label.f select{display:block;width:100%;margin-top:6px;font-size:1
 
 <div class="scrim" id="alarmScrim" role="alertdialog" aria-modal="true" aria-labelledby="a-title">
   <div class="sheet alarm">
-    <div class="bell"><svg class="icon"><use href="#i-bell"/></svg></div>
+    <div class="orb" aria-hidden="true"><svg class="icon"><use href="#i-bell"/></svg></div>
     <p class="when" id="a-when"></p>
     <h3 id="a-title"></h3>
     <p class="sub" id="a-sub"></p>
@@ -298,7 +413,7 @@ label.f input,label.f select{display:block;width:100%;margin-top:6px;font-size:1
       <button type="button" class="btn pri" id="calApple"><svg class="icon"><use href="#i-cal"/></svg>Apple Calendar</button>
       <a class="btn" id="calGoogle" href="#" target="_blank" rel="noopener"><svg class="icon"><use href="#i-cal"/></svg>Google Calendar</a>
     </div>
-    <p class="calnote" id="calNote"><b>Your phone will alert you at the time, even when Alarm Buddy is closed.</b> In Google Calendar, set the notification to “At time of event” before you save. If you edit this task later, update the calendar event too.</p>
+    <p class="calnote"><b>Your phone will alert you at the time, even when Alarm Buddy is closed.</b> In Google Calendar, set the notification to “At time of event” before you save. If you edit this task later, update the calendar event too.</p>
     <div class="btns"><button type="button" class="btn" id="calClose">Close</button></div>
   </div>
 </div>
@@ -314,27 +429,32 @@ const ymd = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const fromYmd = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y,m-1,d); };
 const addDays = (d,n) => { const x = new Date(d); x.setDate(x.getDate()+n); return x; };
 const at = (date,time) => { const [h,m] = time.split(':').map(Number); const d = fromYmd(date); d.setHours(h,m,0,0); return d.getTime(); };
+const hhmm = d => pad(d.getHours())+':'+pad(d.getMinutes());
 const DAYN = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const MON = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
 const MONN = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const uid = () => Math.random().toString(36).slice(2,10);
-
 function fmtTime(t){ let [h,m] = t.split(':').map(Number); const ap = h<12?'AM':'PM'; h = h%12||12; return h+':'+pad(m)+' '+ap; }
 function sayTime(t){ let [h,m] = t.split(':').map(Number); const ap = h<12?'A M':'P M'; h=h%12||12; return h+(m?':'+pad(m):'')+' '+ap; }
 function listJoin(a){ return a.length<2 ? a.join('') : a.slice(0,-1).join(', ')+' and '+a[a.length-1]; }
+const lc = s => s.charAt(0).toLowerCase()+s.slice(1);
 
-/* ---------- natural language parser ---------- */
+/* ---------- built-in parser (used when the AI isn't available) ---------- */
 const NUMW = {a:1,an:1,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,fifteen:15,twenty:20,thirty:30,forty:40,'forty-five':45,'forty five':45};
 const D = '(?:sundays?|mondays?|tuesdays?|wednesdays?|thursdays?|fridays?|saturdays?|sun|mon|tues?|wed|thur?s?|fri|sat)';
 const dayIdx = w => ['sun','mon','tue','wed','thu','fri','sat'].indexOf(w.slice(0,3));
+const LEAD = /^\s*(?:(?:hey|hi|hello|ok|okay|so|and|alright|yo|well|please)[, ]+|(?:alarm )?buddy[, ]+|(?:can|could|would|will) you (?:please )?|i (?:want|need|would like|'d like) you to |please |remind me (?:that i need to |that i have to |that i should |that i've got to |that |to |about |of )?|set (?:a |an |me a |up a )?(?:reminder|alarm) (?:to |for |that |about )?|don'?t (?:let me )?forget (?:that |to )?|make sure (?:that )?i |help me remember (?:to )?|remember (?:that |to )?|tell me to |i need to |i have to |i've got to |i got to |i gotta |i should |i must |i want to |i'?m supposed to |i have (?:a |an )(?=\w)|i've got (?:a |an )(?=\w))/;
 
 function parse(raw, now = new Date()){
-  let s = ' '+String(raw).toLowerCase().replace(/[“”"!?]/g,'').replace(/\ba\.\s?m\.?/g,'am').replace(/\bp\.\s?m\.?/g,'pm').replace(/(?<!\d)\.|\.(?!\d)/g,' ').replace(/\s+/g,' ').trim()+' ';
+  let s = ' '+String(raw).toLowerCase().replace(/[“”"!?]/g,'').replace(/\ba\.\s?m\.?/g,'am').replace(/\bp\.\s?m\.?/g,'pm').replace(/(?<!\d)\.|\.(?!\d)/g,' ')
+    .replace(/\b(?:u+m+|u+h+|e+r+m+|h+m+|a+h+)\b/g,' ').replace(/\b(\w+) \1\b/g,'$1').replace(/\s+/g,' ').trim()+' ';
   const take = re => { const m = s.match(re); if(m) s = s.replace(m[0],' '); return m; };
-  s = s.replace(/^\s*(?:(?:hey|hi|ok|okay|so|um|uh)[, ]+)*(?:alarm buddy[, ]+)?(?:please )?(?:can you |could you |would you )?(?:please )?(?:remind me (?:that i need to |that i have to |that i should |to |about )?|set (?:a |an )?(?:reminder|alarm) (?:to |for |that )?|i need to |i have to |i've got to |i got to |i gotta |i should |i must |i want to |don't let me forget to |dont let me forget to |help me remember to |remember to )/, ' ');
-  let repeat = {type:'none',days:[]}, date = null, time = null, period = null, ampm = null, bare = false, explicitDay = false;
-
+  for (let i=0;i<5;i++){ const n = s.replace(LEAD,' '); if (n===s) break; s = n; }
+  let wake = false;
+  if (/^\s*wake me(?: up)?\b/.test(s)){ s = s.replace(/^\s*wake me(?: up)?\b/,' wake up '); wake = true; }
+  let repeat = {type:'none',days:[]}, date = null, time = null, period = null, ampm = null, bare = false, explicitDay = false, interval = false;
+  if (take(/\bevery (?:\d+|one|two|three|four|five|six|few|couple of) (?:hours?|hrs?|minutes?|mins?)\b|\bhourly\b/)) interval = true;
   if (take(/\b(?:every ?day|daily|each day|every single day)\b/)) repeat = {type:'daily',days:[]};
   let m = take(/\b(?:every|each) (morning|afternoon|evening|night)\b/);
   if (m){ repeat = {type:'daily',days:[]}; period = m[1]; }
@@ -351,29 +471,26 @@ function parse(raw, now = new Date()){
     else { explicitDay = true; let d = addDays(now,1); while (d.getDay()!==idx[0]) d = addDays(d,1);
       if (now.getDay()===idx[0] && !/next/.test(m[1]||'')) d = new Date(now); date = d; }
   }
-  // relative times: in 10 minutes / in 2 hours / in half an hour
   m = take(/\bin (half an?|an?|\d+|one|two|three|four|five|ten|fifteen|twenty|thirty|forty(?:[- ]five)?)\s*(?:and a half )?(minutes?|mins?|hours?|hrs?)\b/);
   if (m){ let n = /half/.test(m[1]) ? 30 : (NUMW[m[1]] ?? Number(m[1])); let mins = /^h/.test(m[2]) ? n*60 : n; if (/half/.test(m[1])) mins = 30;
-    const d = new Date(now.getTime()+mins*60000); date = d; time = pad(d.getHours())+':'+pad(d.getMinutes()); }
+    const d = new Date(now.getTime()+mins*60000); date = d; time = hhmm(d); }
   if (take(/\bday after tomorrow\b/)) date = addDays(now,2);
-  if (take(/\btomorrow(?: morning)?\b/)) { date = addDays(now,1); }
+  m = take(/\btomorrow(?: (morning|afternoon|evening|night))?\b/); if (m){ date = addDays(now,1); if (m[1]) period = m[1]; }
   if (take(/\btonight\b/)) { date = new Date(now); period = period||'tonight'; }
-  if (take(/\btoday\b|\bthis (?=morning|afternoon|evening)/)) date = new Date(now);
-  // month dates
+  if (take(/\btoday\b|\bthis (?=morning|afternoon|evening)/)) date = date || new Date(now);
   const MR = '(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*';
   m = take(new RegExp('\\b(?:on )?(?:the )?(\\d{1,2})(?:st|nd|rd|th)? (?:of )?'+MR+'\\b')) || null;
   let md = m ? [Number(m[1]), MON.indexOf(m[2].slice(0,3))] : null;
   if (!md){ m = take(new RegExp('\\b(?:on )?'+MR+' (?:the )?(\\d{1,2})(?:st|nd|rd|th)?\\b')); if (m) md = [Number(m[2]), MON.indexOf(m[1].slice(0,3))]; }
   if (md){ let d = new Date(now.getFullYear(), md[1], md[0]); if (d < new Date(now.getFullYear(),now.getMonth(),now.getDate())) d.setFullYear(d.getFullYear()+1); date = d; }
   if (!md){ m = take(/\bon the (\d{1,2})(?:st|nd|rd|th)\b/); if (m){ let d = new Date(now.getFullYear(), now.getMonth(), Number(m[1])); if (d < new Date(now.getFullYear(),now.getMonth(),now.getDate())) d = new Date(now.getFullYear(), now.getMonth()+1, Number(m[1])); date = d; } }
-  // times
   if (!time){
     if (take(/\b(?:at |by |around )?(?:noon|midday|lunchtime|lunch time)\b/)) time = '12:00';
     else if (take(/\b(?:at |by )?midnight\b/)) time = '23:59';
     else {
-      m = take(/\b(?:at |by |@ ?|around |for |from )?(\d{1,2})(?:[:.](\d{2}))? ?(am|pm|o'?clock|oclock)\b/);
+      m = take(/\b(?:at |by |@ ?|around |for |from |before )?(\d{1,2})(?:[:.](\d{2}))? ?(am|pm|o'?clock|oclock)\b/);
       if (m){ let h = Number(m[1]), mi = Number(m[2]||0); if (/am|pm/.test(m[3])) ampm = m[3]; else bare = true; time = [h,mi]; }
-      else { m = take(/\b(?:at|by|@|around) (\d{1,2})(?:[:.](\d{2}))?\b/) || take(/\b(\d{1,2}):(\d{2})\b/);
+      else { m = take(/\b(?:at|by|@|around|before) (\d{1,2})(?:[:.](\d{2}))?\b/) || take(/\b(\d{1,2}):(\d{2})\b/);
         if (m){ time = [Number(m[1]), Number(m[2]||0)]; bare = Number(m[1]) <= 12; } }
     }
   }
@@ -385,10 +502,10 @@ function parse(raw, now = new Date()){
     if (ampm==='pm' && h<12) h += 12;
     if (ampm==='am' && h===12) h = 0;
     if (!ampm && bare && h<=12){
-      if (period==='morning'){ if (h===12) h = 0; }
+      if (period==='morning' || (wake && !period)){ if (h===12) h = 0; }
       else if (period){ if (h<12) h += 12; }
       else if (h>=1 && h<=6) h += 12;
-      else if (h!==12 && repeat.type==='none' && !date){
+      else if (h!==12 && repeat.type==='none' && (!date || ymd(date)===ymd(now))){
         const amTs = new Date(now); amTs.setHours(h,mi,0,0);
         const pmTs = new Date(now); pmTs.setHours(h+12,mi,0,0);
         if (amTs <= now && pmTs > now) h += 12;
@@ -397,25 +514,25 @@ function parse(raw, now = new Date()){
     time = pad(Math.min(h,23))+':'+pad(Math.min(mi,59));
   }
   if (!time){
+    guessed = true;
     const P = {morning:'08:00',afternoon:'14:00',evening:'18:00',night:'21:00',tonight:'20:00'};
-    if (period) time = P[period];
-    else { guessed = true; time = '09:00';
-      if (repeat.type==='none' && (!date || ymd(date)===ymd(now))){ const d = new Date(now.getTime()+3600000); d.setMinutes(0); date = d; time = pad(d.getHours())+':00'; } }
+    time = P[period] || '09:00';
+    if (!period && repeat.type==='none' && (!date || ymd(date)===ymd(now))){ const d = new Date(now.getTime()+3600000); d.setMinutes(0); date = d; time = hhmm(d); }
   }
   if (repeat.type==='none'){
     if (!date){ date = new Date(now); if (at(ymd(date),time) <= now.getTime()) date = addDays(now,1); }
     else if (explicitDay && ymd(date)===ymd(now) && at(ymd(date),time) <= now.getTime()) date = addDays(date,7);
   }
-  // title
   let t = s.replace(/\s*,\s*/g,', ').replace(/(,\s*)+/g,', ').replace(/^[\s,]+|[\s,]+$/g,'').replace(/\b(please|okay|ok)\b/g,' ').replace(/\s+/g,' ').trim();
-  for (let i=0;i<4;i++) t = t.replace(/^(?:to|that|about|and|then|so)\s+/,'').replace(/\s+(?:at|on|by|for|in|every|each|this|next|the|and|from|around|starting|,)$/,'').trim();
-  t = t.replace(/\bmyself\b/g,'yourself').replace(/\bmy\b/g,'your').replace(/\bi'm\b/g,"you're").replace(/\bmine\b/g,'yours');
-  const orig = {}; String(raw).split(/[\s,.!?]+/).slice(1).forEach(w => { if (/[A-Z]/.test(w)) orig[w.toLowerCase()] = w; });
-  t = t.split(' ').map(w => { const m = w.match(/^(.*?)([,;:]*)$/); const k = m[1]; return orig[k] && k!=='i' ? orig[k]+m[2] : w; }).join(' ');
+  for (let i=0;i<4;i++) t = t.replace(/^(?:to|that|about|and|then|so|like)\s+/,'').replace(/\s+(?:at|on|by|for|in|every|each|this|next|the|and|from|around|starting|before|,)$/,'').trim();
+  t = t.replace(/\bmyself\b/g,'yourself').replace(/\bmy\b/g,'your').replace(/\bi'm\b/g,"you're").replace(/\bi've\b/g,"you've").replace(/\bi\b/g,'you').replace(/\bmine\b/g,'yours');
+  const orig = {}; String(raw).split(/[\s,.!?]+/).slice(1).forEach(w => { if (/[A-Z]/.test(w) && !/^I$/.test(w)) orig[w.toLowerCase()] = w; });
+  t = t.split(' ').map(w => { const mm = w.match(/^(.*?)([,;:]*)$/); const k = mm[1]; return orig[k] ? orig[k]+mm[2] : w; }).join(' ');
+  t = t.replace(/^your (?=\S+ (?:appointment|meeting|birthday|exam|interview|class|flight|call|session)\b)/,'');
   if (!t) t = 'Reminder';
   t = t.charAt(0).toUpperCase()+t.slice(1);
   if (repeat.type==='weekly' && !repeat.days.length) repeat = {type:'weekly',days:[now.getDay()]};
-  return { title:t, date: ymd(repeat.type==='none' ? date : (date && date>now ? date : now)), time, repeat, guessed, confident: !guessed && t!=='Reminder' };
+  return { title:t, date: ymd(repeat.type==='none' ? date : (date && date>now ? date : now)), time, repeat, guessed, interval, confident: !guessed && t!=='Reminder' };
 }
 
 /* ---------- state ---------- */
@@ -444,7 +561,6 @@ function seed(){
   for (const t of tasks){ if (occursOn(t, now) && at(today,t.time) <= now.getTime()){ st.occ[t.id+'@'+today] = {status:'done'}; st.log.push({id:t.id, title:t.title, date:today, at:at(today,t.time)+4*60000}); } }
   return st;
 }
-
 function occursOn(t, d){
   const k = ymd(d);
   if (t.repeat.type==='none') return t.date===k;
@@ -472,61 +588,102 @@ function describe(t, sp, now = new Date()){
   if (t.repeat.type==='daily') return 'every day '+tm;
   if (t.repeat.type==='weekly'){ const d=[...t.repeat.days].sort(); if (d.join()==='1,2,3,4,5') return 'every weekday '+tm; return 'every '+listJoin(d.map(i=>DAYN[i]))+' '+tm; }
   const d = fromYmd(t.date), diff = Math.round((d - fromYmd(ymd(now)))/86400000);
-  if (diff===0) return 'today '+tm; if (diff===1) return 'tomorrow '+tm;
+  if (diff===0) return (Number(t.time.slice(0,2))>=18 ? 'tonight ' : 'today ')+tm; if (diff===1) return 'tomorrow '+tm;
   if (diff>1 && diff<7) return 'on '+DAYN[d.getDay()]+' '+tm;
   return 'on '+d.getDate()+' '+MONN[d.getMonth()]+' '+tm;
 }
-const lc = s => s.charAt(0).toLowerCase()+s.slice(1);
+function untilText(ms){
+  const m = Math.round(ms/60000);
+  if (m < 1) return ['now',''];
+  if (m < 60) return [m+' min',''];
+  const h = Math.floor(m/60), r = m%60;
+  if (h < 24) return [h+'h'+(r?' '+r+'m':''),''];
+  const d = Math.round(h/24); return [d+(d===1?' day':' days'),''];
+}
 
 /* ---------- rendering ---------- */
 const I = id => '<svg class="icon"><use href="#'+id+'"/></svg>';
+const ACTS = '<div class="acts"><button data-act="cal" aria-label="Add to calendar">'+I('i-cal')+'</button><button data-act="edit" aria-label="Edit">'+I('i-edit')+'</button><button data-act="del" aria-label="Delete">'+I('i-trash')+'</button></div>';
 let flashId = null;
+function nextUp(now){
+  const nowTs = now.getTime(), list = [];
+  for (const t of S.tasks){
+    const cands = [];
+    if (occursOn(t, now)) cands.push(ymd(now));
+    const nx = nextAfterToday(t, now); if (nx) cands.push(ymd(nx));
+    for (const date of cands){
+      const st = S.occ[t.id+'@'+date]||{}, done = t.repeat.type==='none' ? t.done : st.status==='done';
+      if (done || st.status==='stopped') continue;
+      const ts = st.nextAt && st.nextAt > nowTs ? st.nextAt : at(date,t.time);
+      if (ts > nowTs){ list.push({t, date, ts}); break; }
+    }
+  }
+  return list.sort((a,b)=>a.ts-b.ts)[0] || null;
+}
 function render(){
   const now = new Date(), today = ymd(now), nowTs = now.getTime();
   const h = now.getHours();
-  $('greet').textContent = h<5 ? 'Still up? I’m here' : h<12 ? 'Good morning' : h<17 ? 'Good afternoon' : 'Good evening';
+  $('greet').textContent = h<5 ? 'Still up?' : h<12 ? 'Good morning' : h<17 ? 'Good afternoon' : 'Good evening';
   $('today').textContent = DAYN[now.getDay()]+', '+now.getDate()+' '+MONN[now.getMonth()];
   $('sampleNote').hidden = !S.tasks.some(t=>t.sample);
 
+  const nx = nextUp(now);
+  if (nx){
+    const [big] = untilText(nx.ts - nowTs);
+    const d = new Date(nx.ts);
+    $('next').className = 'next glass';
+    $('next').innerHTML = '<span class="ring">'+I('i-clock')+'</span><div><p class="lbl">Up next</p><p class="tt">'+esc(nx.t.title)+'</p><p class="when">'+dayLabel(d,now)+' at '+fmtTime(hhmm(d))+(nx.t.repeat.type!=='none'?' · '+repeatLabel(nx.t.repeat):'')+'</p></div>'+
+      '<div class="count"><span>in</span><b>'+big+'</b></div>';
+  } else {
+    $('next').className = 'next glass empty';
+    $('next').innerHTML = '<span class="ring">'+I('i-clock')+'</span><div><p class="lbl">Up next</p><p class="tt">You’re all clear</p><p class="when">Tell me what’s coming up and I’ll keep track.</p></div>';
+  }
+
   const items = [];
   for (const t of S.tasks){
-    if (occursOn(t, now) && !(t.repeat.type==='none' && t.done && false)) items.push({t, date:today});
+    if (occursOn(t, now)) items.push({t, date:today});
     else if (t.repeat.type==='none' && !t.done && t.date < today) items.push({t, date:t.date, overdue:true});
   }
   items.sort((a,b)=> a.date===b.date ? a.t.time.localeCompare(b.t.time) : a.date.localeCompare(b.date));
-  let nextMarked = false;
-  $('todayList').innerHTML = items.length ? items.map(({t,date,overdue}) => {
+  let nextMarked = false, nowPlaced = false;
+  const nowRow = '<li class="nowline" aria-label="Now"><i></i><span>Now · '+fmtTime(hhmm(now))+'</span></li>';
+  let html = '';
+  for (const {t,date,overdue} of items){
     const key = t.id+'@'+date, st = S.occ[key]||{}, due = at(date,t.time);
+    if (!nowPlaced && due > nowTs){ html += nowRow; nowPlaced = true; }
     const done = t.repeat.type==='none' ? !!t.done : st.status==='done';
     let tag = '';
     if (!done){
       if (st.status==='stopped') tag = '<span class="tag late">Reminder stopped</span>';
-      else if (st.nextAt && st.nextAt > nowTs) tag = '<span class="tag snz">'+(st.status==='snoozed'?'Snoozed':'Asking again')+' at '+fmtTime(pad(new Date(st.nextAt).getHours())+':'+pad(new Date(st.nextAt).getMinutes()))+'</span>';
+      else if (st.nextAt && st.nextAt > nowTs) tag = '<span class="tag snz">'+(st.status==='snoozed'?'Snoozed':'Asking again')+' at '+fmtTime(hhmm(new Date(st.nextAt)))+'</span>';
       else if (overdue) tag = '<span class="tag late">Overdue since '+dayLabel(fromYmd(date))+'</span>';
       else if (due <= nowTs) tag = '<span class="tag late">'+(nowTs-due < 3*3600000 ? 'Due now' : 'Missed')+'</span>';
       else if (!nextMarked){ nextMarked = true; tag = '<span class="tag next">Next up</span>'; }
     }
-    return '<li class="row'+(done?' done':'')+(flashId===t.id?' flash':'')+'" data-id="'+t.id+'" data-date="'+date+'">'+
+    html += '<li class="row'+(done?' done':'')+(flashId===t.id?' flash':'')+'" data-id="'+t.id+'" data-date="'+date+'">'+
       '<button class="tick" data-act="toggle" aria-label="'+(done?'Mark not done':'Mark done')+': '+esc(t.title)+'">'+I('i-check')+'</button>'+
       '<div class="time">'+fmtTime(t.time)+'</div>'+
-      '<div class="body"><div class="t">'+esc(t.title)+'</div><div class="meta"><span>'+(t.repeat.type!=='none'?I('i-repeat'):'')+repeatLabel(t.repeat)+'</span>'+tag+'</div></div>'+
-      '<div class="acts"><button data-act="cal" aria-label="Add to calendar">'+I('i-cal')+'</button><button data-act="edit" aria-label="Edit">'+I('i-edit')+'</button><button data-act="del" aria-label="Delete">'+I('i-trash')+'</button></div></li>';
-  }).join('') : '<li class="empty">Nothing on your plate today. Tap the mic to add something.</li>';
+      '<div class="body"><div class="t">'+esc(t.title)+'</div><div class="meta"><span>'+(t.repeat.type!=='none'?I('i-repeat'):'')+repeatLabel(t.repeat)+'</span>'+tag+'</div></div>'+ACTS+'</li>';
+  }
+  if (items.length && !nowPlaced) html += nowRow;
+  $('todayList').innerHTML = items.length ? html : '<li class="empty">Nothing on your plate today. Tap the orb and tell me what’s coming up.</li>';
 
   const up = S.tasks.map(t => ({t, d:nextAfterToday(t, now)})).filter(x=>x.d).sort((a,b)=> (a.d-b.d) || a.t.time.localeCompare(b.t.time));
   $('upCount').textContent = up.length ? up.length+(up.length===1?' reminder':' reminders') : '';
-  $('upList').innerHTML = up.length ? up.map(({t,d}) =>
-    '<li class="row nt'+(flashId===t.id?' flash':'')+'" data-id="'+t.id+'" data-date="'+ymd(d)+'">'+
-    '<div class="time">'+fmtTime(t.time)+'<small>'+dayLabel(d,now)+'</small></div>'+
-    '<div class="body"><div class="t">'+esc(t.title)+'</div><div class="meta"><span>'+(t.repeat.type!=='none'?I('i-repeat'):'')+repeatLabel(t.repeat)+'</span></div></div>'+
-    '<div class="acts"><button data-act="cal" aria-label="Add to calendar">'+I('i-cal')+'</button><button data-act="edit" aria-label="Edit">'+I('i-edit')+'</button><button data-act="del" aria-label="Delete">'+I('i-trash')+'</button></div></li>').join('')
-    : '<li class="empty">No upcoming reminders yet.</li>';
+  let lastGroup = '', uh = '';
+  for (const {t,d} of up){
+    const g = dayLabel(d,now)+(Math.round((fromYmd(ymd(d))-fromYmd(today))/86400000)>1 ? '' : '');
+    if (g!==lastGroup){ uh += '<li class="group">'+(g==='Tomorrow' ? 'Tomorrow' : DAYN[d.getDay()]+', '+d.getDate()+' '+MONN[d.getMonth()])+'</li>'; lastGroup = g; }
+    uh += '<li class="row nt'+(flashId===t.id?' flash':'')+'" data-id="'+t.id+'" data-date="'+ymd(d)+'"><div class="time">'+fmtTime(t.time)+'</div>'+
+      '<div class="body"><div class="t">'+esc(t.title)+'</div><div class="meta"><span>'+(t.repeat.type!=='none'?I('i-repeat'):'')+repeatLabel(t.repeat)+'</span></div></div>'+ACTS+'</li>';
+  }
+  $('upList').innerHTML = up.length ? uh : '<li class="empty">No upcoming reminders yet.</li>';
 
   const log = [...S.log].sort((a,b)=>b.at-a.at).slice(0,15);
-  $('doneCount').textContent = log.length ? S.log.length+' done' : '';
-  $('doneList').innerHTML = log.length ? log.map((e,i) => {
+  $('doneCount').textContent = S.log.length ? S.log.length+' done' : 'None yet';
+  $('doneList').innerHTML = log.length ? log.map(e => {
     const d = new Date(e.at);
-    return '<li class="row nt cl" data-log="'+esc(e.id+'|'+e.date)+'"><div class="time">'+fmtTime(pad(d.getHours())+':'+pad(d.getMinutes()))+'<small>'+dayLabel(d,now)+'</small></div><div class="body"><div class="t">'+esc(e.title)+'</div></div>'+
+    return '<li class="row nt cl" data-log="'+esc(e.id+'|'+e.date)+'"><div class="time">'+fmtTime(hhmm(d))+'<small>'+dayLabel(d,now)+'</small></div><div class="body"><div class="t">'+esc(e.title)+'</div></div>'+
       (S.tasks.some(t=>t.id===e.id) ? '<button class="undo" data-act="undo">Undo</button>' : '<span></span>')+'</li>';
   }).join('') : '<li class="empty">Finished tasks will show up here.</li>';
   flashId = null;
@@ -542,7 +699,7 @@ function complete(t, date, done = true){
     S.log.push({id:t.id, title:t.title, date, at:Date.now()});
   } else {
     if (t.repeat.type==='none') t.done = false;
-    const st = S.occ[key]||{}; delete st.status; st.nextAt = null; st.nags = 0; S.occ[key] = {...st, status: at(date,t.time) <= Date.now() ? 'stopped' : undefined};
+    S.occ[key] = {nags:0, nextAt:null, status: at(date,t.time) <= Date.now() ? 'stopped' : undefined};
     S.log = S.log.filter(e => !(e.id===t.id && e.date===date));
   }
   save(); render();
@@ -553,96 +710,25 @@ function del(t){
   S.tasks = S.tasks.filter(x=>x!==t); save(); render();
   toast('Deleted “'+t.title+'”', [['Undo', () => { if (lastDeleted){ S.tasks.splice(lastDeleted.i,0,lastDeleted.t); lastDeleted=null; save(); render(); } }]]);
 }
-function addTask(p, how){
+function addTask(p, reply){
   const t = {id:uid(), title:p.title, time:p.time, date:p.date, repeat:p.repeat, created:Date.now()};
   S.tasks.push(t); flashId = t.id; save(); render();
-  const lead = 'I’ll remind you to '+lc(t.title)+' ';
-  $('heard').textContent = 'Got it. '+lead+describe(t,false)+'.'; $('heard').classList.remove('live');
-  speak('Okay! '+lead+describe(t,true)+'.');
-  toast(p.guessed ? 'Added. I guessed '+fmtTime(t.time)+'. Tap Edit to change.' : 'Added “'+t.title+'”', [['Edit', () => openEdit(t)], ['Undo', () => { S.tasks = S.tasks.filter(x=>x!==t); save(); render(); $('heard').textContent = 'Removed. What else can I help with?'; }]]);
+  const shown = reply || ('Done. I’ll remind you to '+lc(t.title)+' '+describe(t,false)+'.');
+  const spoken = reply || ('Done. I’ll remind you to '+lc(t.title)+' '+describe(t,true)+'.');
+  say(shown, spoken);
+  toast('Added “'+t.title+'”', [['Edit', () => openEdit(t)], ['Undo', () => { S.tasks = S.tasks.filter(x=>x!==t); save(); render(); say('Okay, I’ve removed that.'); }]]);
 }
 
 document.querySelector('main').addEventListener('click', e => {
   const b = e.target.closest('button[data-act]'); if (!b) return;
   const li = b.closest('li');
-  if (b.dataset.act==='undo'){
-    const [id,date] = li.dataset.log.split('|'); const t = S.tasks.find(x=>x.id===id); if (t) complete(t, date, false); return;
-  }
+  if (b.dataset.act==='undo'){ const [id,date] = li.dataset.log.split('|'); const t = S.tasks.find(x=>x.id===id); if (t) complete(t, date, false); return; }
   const t = S.tasks.find(x=>x.id===li.dataset.id); if (!t) return;
   if (b.dataset.act==='toggle'){ const done = li.classList.contains('done'); complete(t, li.dataset.date, !done); if (!done) toast('Nice work! “'+t.title+'” is done.', []); }
   if (b.dataset.act==='edit') openEdit(t);
   if (b.dataset.act==='del') del(t);
   if (b.dataset.act==='cal') openCal(t);
 });
-
-/* ---------- calendar export (.ics for Apple, link for Google) ---------- */
-const BYDAY = ['SU','MO','TU','WE','TH','FR','SA'];
-const stamp = (date,time) => date.replace(/-/g,'')+'T'+time.replace(':','')+'00';
-function firstDate(t){
-  if (t.repeat.type==='none') return t.date;
-  const today = ymd(new Date());
-  let d = fromYmd(t.date > today ? t.date : today);
-  for (let i=0;i<370;i++){ if (occursOn(t,d)) return ymd(d); d = addDays(d,1); }
-  return ymd(d);
-}
-function endOf(date,time){ const d = new Date(at(date,time)+15*60000); return {date:ymd(d), time:pad(d.getHours())+':'+pad(d.getMinutes())}; }
-function rrule(t){
-  if (t.repeat.type==='daily') return 'FREQ=DAILY';
-  if (t.repeat.type==='weekly') return 'FREQ=WEEKLY;BYDAY='+[...t.repeat.days].sort().map(i=>BYDAY[i]).join(',');
-  return '';
-}
-const icsText = s => String(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
-function fold(line){ const out = []; let cur = ''; for (const ch of line){ if (new TextEncoder().encode(cur+ch).length > 73){ out.push(cur); cur = ' '+ch; } else cur += ch; } out.push(cur); return out.join('\r\n'); }
-function buildIcs(tasks){
-  const now = new Date(), dtstamp = now.toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
-  const L = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Alarm Buddy//Reminders//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:Alarm Buddy'];
-  for (const t of tasks){
-    const d = firstDate(t), e = endOf(d,t.time), r = rrule(t);
-    L.push('BEGIN:VEVENT','UID:'+t.id+'@alarm-buddy','DTSTAMP:'+dtstamp,'DTSTART:'+stamp(d,t.time),'DTEND:'+stamp(e.date,e.time),
-      'SUMMARY:'+icsText(t.title),'DESCRIPTION:'+icsText('Reminder from Alarm Buddy'));
-    if (r) L.push('RRULE:'+r);
-    L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsText(t.title),'TRIGGER:PT0M','END:VALARM','END:VEVENT');
-  }
-  L.push('END:VCALENDAR');
-  return L.map(fold).join('\r\n')+'\r\n';
-}
-function googleUrl(t){
-  const d = firstDate(t), e = endOf(d,t.time), r = rrule(t);
-  const q = new URLSearchParams({action:'TEMPLATE', text:t.title, dates:stamp(d,t.time)+'/'+stamp(e.date,e.time), details:'Reminder from Alarm Buddy'});
-  try { q.set('ctz', Intl.DateTimeFormat().resolvedOptions().timeZone); } catch(e){}
-  if (r) q.set('recur','RRULE:'+r);
-  return 'https://calendar.google.com/calendar/render?'+q.toString();
-}
-const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints > 1);
-function saveIcs(tasks, name){
-  const ics = buildIcs(tasks);
-  try {
-    if (isIOS){ location.href = 'data:text/calendar;charset=utf-8,'+encodeURIComponent(ics); return; }
-    const url = URL.createObjectURL(new Blob([ics], {type:'text/calendar;charset=utf-8'}));
-    const a = document.createElement('a'); a.href = url; a.download = name+'.ics'; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(()=>URL.revokeObjectURL(url), 10000);
-    toast('Calendar file downloaded. Open it to add to your calendar.', []);
-  } catch(e){ toast('Couldn’t create the calendar file here. Try in Safari or Chrome.', []); }
-}
-const fileName = s => (s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'') || 'reminder').slice(0,40);
-let calTask = null;
-function openCal(t){
-  calTask = t; hideToast();
-  $('calDesc').textContent = t.title+' · '+describe(t,false).replace(/^./,c=>c.toUpperCase());
-  $('calGoogle').href = googleUrl(t);
-  $('calScrim').classList.add('open');
-}
-const closeCal = () => $('calScrim').classList.remove('open');
-$('calApple').onclick = () => { if (calTask) saveIcs([calTask], fileName(calTask.title)); };
-$('calGoogle').addEventListener('click', () => setTimeout(closeCal, 300));
-$('calClose').onclick = closeCal;
-$('calScrim').addEventListener('click', e => { if (e.target.id==='calScrim') closeCal(); });
-$('s-calall').onclick = () => {
-  const today = ymd(new Date());
-  const open = S.tasks.filter(t => t.repeat.type!=='none' || (!t.done && t.date >= today));
-  if (!open.length){ toast('No open reminders to add', []); return; }
-  saveIcs(open, 'alarm-buddy-reminders');
-};
 $('clearSamples').onclick = () => { S.tasks = S.tasks.filter(t=>!t.sample); S.log = S.log.filter(e=>S.tasks.some(t=>t.id===e.id)); save(); render(); toast('Sample tasks cleared', []); };
 
 /* ---------- edit sheet ---------- */
@@ -684,12 +770,13 @@ $('editForm').onsubmit = e => {
 };
 $('addManual').onclick = () => openEdit(null);
 
-/* ---------- settings ---------- */
+/* ---------- settings + theme ---------- */
 function openSettings(){
   const st = S.settings;
   $('s-voice').checked = st.voice; $('s-chime').checked = st.chime; $('s-persist').checked = st.persist;
   $('s-every').value = st.every; $('s-max').value = st.max; $('s-snooze').value = st.snooze;
   syncPersist(); $('setScrim').classList.add('open');
+  checkAI();
 }
 function syncPersist(){ $('s-every').disabled = $('s-max').disabled = !$('s-persist').checked; }
 $('s-persist').onchange = syncPersist;
@@ -702,23 +789,39 @@ $('s-test').onclick = () => { chime(); speak('Hi! This is how I’ll sound when 
 $('s-reset').onclick = () => { const set = S.settings; S = seed(); S.settings = set; save(); render(); $('setScrim').classList.remove('open'); toast('Back to the sample tasks', []); };
 for (const sc of ['editScrim','setScrim']) $(sc).addEventListener('click', e => { if (e.target.id===sc){ if (sc==='setScrim') $('s-close').click(); else closeEdit(); } });
 
-/* ---------- sound: speech synthesis + chime ---------- */
+const mq = matchMedia('(prefers-color-scheme: dark)');
+function applyTheme(opt){
+  const root = document.documentElement;
+  if (opt==='light' || opt==='dark') root.dataset.theme = opt; else delete root.dataset.theme;
+  try { localStorage.setItem('ab-theme', opt); } catch(e){}
+  for (const b of document.querySelectorAll('[data-theme-opt]')) b.setAttribute('aria-pressed', String(b.dataset.themeOpt===opt));
+  const dark = opt==='dark' || (opt==='auto' && mq.matches);
+  $('themeColor').setAttribute('content', dark ? '#0d0a14' : '#f7f5fc');
+}
+let themeOpt = 'auto'; try { themeOpt = localStorage.getItem('ab-theme') || 'auto'; } catch(e){}
+applyTheme(themeOpt);
+$('themeSeg').onclick = e => { const b = e.target.closest('[data-theme-opt]'); if (b){ themeOpt = b.dataset.themeOpt; applyTheme(themeOpt); } };
+mq.addEventListener?.('change', () => { if (themeOpt==='auto') applyTheme('auto'); });
+
+/* ---------- sound ---------- */
 let ttsCap = null, actx = null;
 function voice(){
   const vs = speechSynthesis.getVoices(); if (!vs.length) return null;
   const en = vs.filter(v=>/^en/i.test(v.lang));
-  return en.find(v=>/Google UK English Female|Samantha|Serena|Libby|Sonia|Natural/i.test(v.name)) || en.find(v=>v.localService) || en[0] || vs[0];
+  return en.find(v=>/Samantha|Google UK English Female|Serena|Libby|Sonia|Natural|Ava|Allison/i.test(v.name)) || en.find(v=>v.localService) || en[0] || vs[0];
 }
+function speakingState(on){ $('assist').classList.toggle('speaking', on); }
 function speak(text, force){
   if (!S.settings.voice && !force) return;
   const synthOk = 'speechSynthesis' in window && speechSynthesis.getVoices().length > 0;
-  if (synthOk){
-    try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); const v = voice(); if (v) u.voice = v; u.rate = 0.98; u.pitch = 1.05; speechSynthesis.speak(u); return; } catch(e){}
+  if (synthOk || ('speechSynthesis' in window && !ttsCap)){
+    try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); const v = voice(); if (v) u.voice = v; u.rate = 0.98; u.pitch = 1.05;
+      u.onstart = () => speakingState(true); u.onend = u.onerror = () => speakingState(false);
+      speechSynthesis.speak(u); return; } catch(e){}
   }
-  if (ttsCap) ttsCap.speak(text, {voice:'airy'}).catch(()=>{});
-  else if ('speechSynthesis' in window){ try { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(text)); } catch(e){} }
+  if (ttsCap){ speakingState(true); ttsCap.speak(text, {voice:'airy'}).catch(()=>{}).finally(()=>speakingState(false)); }
 }
-if ('speechSynthesis' in window){ speechSynthesis.getVoices(); speechSynthesis.addEventListener?.('voiceschanged', ()=>{}); }
+if ('speechSynthesis' in window) speechSynthesis.getVoices();
 function chime(){
   if (!S.settings.chime) return;
   try {
@@ -732,11 +835,124 @@ function chime(){
     });
   } catch(e){}
 }
-function activated(){ return navigator.userActivation ? navigator.userActivation.hasBeenActive : soundReady; }
 let soundReady = false;
+function activated(){ return navigator.userActivation ? navigator.userActivation.hasBeenActive : soundReady; }
 function updateSound(){ $('soundNote').classList.toggle('show', !activated()); }
 document.addEventListener('pointerdown', () => { soundReady = true; try { actx = actx || new (window.AudioContext||window.webkitAudioContext)(); actx.resume(); } catch(e){} setTimeout(updateSound, 50); }, {capture:true});
 document.addEventListener('keydown', () => { soundReady = true; setTimeout(updateSound, 50); }, {capture:true});
+
+/* ---------- conversation UI ---------- */
+function bubble(kind, text, live){
+  const box = $('chat');
+  let el = box.querySelector('.bubble.you.live');
+  if (kind==='you' && el){ el.textContent = text; if (!live) el.classList.remove('live'); return; }
+  el = document.createElement('div');
+  el.className = 'bubble '+kind+(live?' live':'')+' fade';
+  el.textContent = text;
+  box.appendChild(el);
+  while (box.children.length > 3) box.firstElementChild.remove();
+}
+function clearLive(){ $('chat').querySelector('.bubble.you.live')?.remove(); }
+function say(text, spoken){ bubble('bot', text); speak(spoken || text); }
+function setQuick(opts){
+  $('quick').innerHTML = '';
+  for (const [label, value] of opts){ const b = document.createElement('button'); b.type = 'button'; b.className = 'chip solid'; b.textContent = label; b.onclick = () => { $('quick').innerHTML = ''; handle(value); }; $('quick').appendChild(b); }
+}
+function timeOptions(){
+  const h = new Date().getHours(), o = [['In 30 minutes','in 30 minutes'],['In 1 hour','in 1 hour']];
+  if (h < 17) o.push(['This evening, 6 PM','today at 6 pm']); else if (h < 20) o.push(['Tonight, 9 PM','today at 9 pm']);
+  o.push(['Tomorrow, 9 AM','tomorrow at 9 am']);
+  return o;
+}
+
+/* ---------- understanding: AI first, built-in parser as fallback ---------- */
+let aiState = 'unknown';  // unknown | on | off
+let convo = [];           // recent turns while a question is pending
+let pending = null;       // built-in fallback: task waiting for a time
+async function checkAI(){
+  if (aiState==='unknown' && /^https?:/.test(location.protocol)){
+    try { const r = await fetch('api/understand', {cache:'no-store'}); const j = await r.json(); aiState = j && j.ai ? 'on' : 'off'; } catch(e){ aiState = 'off'; }
+  }
+  $('aiPill').textContent = aiState==='on' ? 'On' : 'Off'; $('aiPill').classList.toggle('on', aiState==='on');
+  $('aiNote').textContent = aiState==='on' ? 'Gemini understands what you mean' : 'Using built-in rules. Add GEMINI_API_KEY in Vercel to turn on';
+}
+function scheduleSummary(){
+  const now = new Date(), out = [];
+  for (const t of S.tasks){ const nx = occursOn(t,now) ? now : nextAfterToday(t,now); if (nx) out.push(t.title+' — '+repeatLabel(t.repeat)+', next '+dayLabel(nx,now)+' '+fmtTime(t.time)); }
+  return out.slice(0,25);
+}
+async function askAI(text){
+  if (aiState==='off') return null;
+  const now = new Date();
+  const ctl = new AbortController(); const to = setTimeout(()=>ctl.abort(), 12000);
+  try {
+    let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch(e){}
+    const r = await fetch('api/understand', {method:'POST', headers:{'Content-Type':'application/json'}, signal:ctl.signal,
+      body: JSON.stringify({text, now: ymd(now)+'T'+hhmm(now), weekday: DAYN[now.getDay()], tz, context: convo, schedule: scheduleSummary()})});
+    if (r.status===503 || r.status===404 || r.status===405 || r.status===501){ aiState = 'off'; return null; }
+    if (!r.ok) return null;
+    const j = await r.json(); aiState = 'on';
+    return j && j.action ? j : null;
+  } catch(e){ return null; }
+  finally { clearTimeout(to); }
+}
+let sampleCap = null;
+async function askClaude(text){
+  if (!sampleCap) return null;
+  const now = new Date();
+  const prompt = 'Turn a spoken reminder request into JSON. Now is '+DAYN[now.getDay()]+' '+ymd(now)+' '+hhmm(now)+' local time.\n'+
+    'Reply with JSON only: {"title": short instruction to the user in second person with fillers removed (e.g. "Wash your wigs", "Wake up"), "date":"YYYY-MM-DD" (never past), "time":"HH:MM" 24h or "" if no time was given or implied, "repeat":"none"|"daily"|"weekly","days":[0-6, Sunday=0]}.\nRequest: '+JSON.stringify(text);
+  try {
+    const r = await sampleCap(prompt, {modelTier:'quick'});
+    const j = JSON.parse((r.text.match(/\{[\s\S]*\}/)||[''])[0]);
+    if (!j || !j.title) return null;
+    const time = /^\d{2}:\d{2}$/.test(j.time||'') ? j.time : '';
+    const repeat = ['daily','weekly'].includes(j.repeat) ? j.repeat : 'none';
+    const task = {title:String(j.title).slice(0,120), date:/^\d{4}-\d{2}-\d{2}$/.test(j.date||'') ? j.date : '', time, repeat, days:(j.days||[]).map(Number).filter(n=>n>=0&&n<=6)};
+    return time ? {action:'create', reply:'', task} : {action:'ask', reply:'When should I remind you to '+lc(task.title)+'?', task};
+  } catch(e){ return null; }
+}
+function toTask(task){
+  const now = new Date();
+  let repeat = task.repeat==='weekly' && task.days && task.days.length ? {type:'weekly',days:[...new Set(task.days)].sort()} : task.repeat==='daily' ? {type:'daily',days:[]} : {type:'none',days:[]};
+  let date = task.date || ymd(now);
+  if (repeat.type==='none' && at(date, task.time) <= now.getTime() - 60000){ if (date===ymd(now)) date = ymd(addDays(now,1)); }
+  return {title: task.title, time: task.time, date, repeat};
+}
+function isCancel(text){ return /^\s*(never ?mind|cancel|forget (it|that)|stop|no thanks?|nothing)\W*$/i.test(text); }
+
+async function handle(text){
+  text = String(text).trim(); if (!text) return;
+  $('quick').innerHTML = '';
+  bubble('you', text);
+  setMode('thinking');
+  const ai = await askAI(text) || (aiState!=='on' ? await askClaude(text) : null);
+  setMode('idle');
+  if (ai){
+    if (ai.action==='create' && ai.task && ai.task.time){ convo = []; pending = null; addTask(toTask(ai.task), ai.reply); return; }
+    if (ai.action==='ask'){ convo.push({role:'user', text}, {role:'assistant', text:ai.reply}); convo = convo.slice(-6); say(ai.reply); setQuick(timeOptions()); setStatus('Tap to answer'); return; }
+    convo = []; pending = null; say(ai.reply || 'Okay.'); return;
+  }
+  // built-in fallback
+  if (isCancel(text)){ pending = null; say('No problem, I’ve dropped that.'); return; }
+  const p = parse(text);
+  if (pending){
+    if (!p.guessed){
+      const base = pending; pending = null;
+      const task = {title: base.title, time: p.time, date: p.date, repeat: base.repeat.type!=='none' ? base.repeat : p.repeat};
+      if (task.repeat.type!=='none') task.date = base.date;
+      addTask(task); return;
+    }
+    if (/^\s*(at|by|in|on|tomorrow|tonight|today|this|next|around)\b/i.test(text) || p.title.split(' ').length <= 2){ say('Sorry, I didn’t catch a time. When should I remind you?'); setQuick(timeOptions()); return; }
+    pending = null;
+  }
+  if (p.guessed){
+    pending = {title:p.title, date:p.date, repeat:p.repeat};
+    say('Sure. When should I remind you to '+lc(p.title)+'?'); setQuick(timeOptions()); setStatus('Tap to answer'); return;
+  }
+  addTask(p);
+  if (p.interval) setTimeout(() => bubble('bot', 'I can’t repeat every few hours yet, so I’ve set it once for now.'), 400);
+}
 
 /* ---------- reminders engine ---------- */
 let current = null, autoTimer = null, titleTimer = null;
@@ -755,11 +971,7 @@ function dueList(nowTs){
   }
   return out.sort((a,b)=>a.due-b.due);
 }
-function checkDue(){
-  if (current) return;
-  const list = dueList(Date.now());
-  if (list.length) fire(list[0]);
-}
+function checkDue(){ if (current) return; const list = dueList(Date.now()); if (list.length) fire(list[0]); }
 function fire(it){
   current = it;
   const st = S.occ[it.key] = {...(S.occ[it.key]||{}), nextAt:null, status:'ringing', fired:((S.occ[it.key]||{}).fired||0)+1};
@@ -808,6 +1020,69 @@ document.addEventListener('keydown', e => {
   else if ($('setScrim').classList.contains('open')) $('s-close').click();
 });
 
+/* ---------- calendar export ---------- */
+const BYDAY = ['SU','MO','TU','WE','TH','FR','SA'];
+const stamp = (date,time) => date.replace(/-/g,'')+'T'+time.replace(':','')+'00';
+function firstDate(t){
+  if (t.repeat.type==='none') return t.date;
+  const today = ymd(new Date());
+  let d = fromYmd(t.date > today ? t.date : today);
+  for (let i=0;i<370;i++){ if (occursOn(t,d)) return ymd(d); d = addDays(d,1); }
+  return ymd(d);
+}
+function endOf(date,time){ const d = new Date(at(date,time)+15*60000); return {date:ymd(d), time:hhmm(d)}; }
+function rrule(t){
+  if (t.repeat.type==='daily') return 'FREQ=DAILY';
+  if (t.repeat.type==='weekly') return 'FREQ=WEEKLY;BYDAY='+[...t.repeat.days].sort().map(i=>BYDAY[i]).join(',');
+  return '';
+}
+const icsText = s => String(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
+function fold(line){ const out = []; let cur = ''; for (const ch of line){ if (new TextEncoder().encode(cur+ch).length > 73){ out.push(cur); cur = ' '+ch; } else cur += ch; } out.push(cur); return out.join('\r\n'); }
+function buildIcs(tasks){
+  const dtstamp = new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
+  const L = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Alarm Buddy//Reminders//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:Alarm Buddy'];
+  for (const t of tasks){
+    const d = firstDate(t), e = endOf(d,t.time), r = rrule(t);
+    L.push('BEGIN:VEVENT','UID:'+t.id+'@alarm-buddy','DTSTAMP:'+dtstamp,'DTSTART:'+stamp(d,t.time),'DTEND:'+stamp(e.date,e.time),'SUMMARY:'+icsText(t.title),'DESCRIPTION:'+icsText('Reminder from Alarm Buddy'));
+    if (r) L.push('RRULE:'+r);
+    L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsText(t.title),'TRIGGER:PT0M','END:VALARM','END:VEVENT');
+  }
+  L.push('END:VCALENDAR');
+  return L.map(fold).join('\r\n')+'\r\n';
+}
+function googleUrl(t){
+  const d = firstDate(t), e = endOf(d,t.time), r = rrule(t);
+  const q = new URLSearchParams({action:'TEMPLATE', text:t.title, dates:stamp(d,t.time)+'/'+stamp(e.date,e.time), details:'Reminder from Alarm Buddy'});
+  try { q.set('ctz', Intl.DateTimeFormat().resolvedOptions().timeZone); } catch(e){}
+  if (r) q.set('recur','RRULE:'+r);
+  return 'https://calendar.google.com/calendar/render?'+q.toString();
+}
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints > 1);
+function saveIcs(tasks, name){
+  const ics = buildIcs(tasks);
+  try {
+    if (isIOS){ location.href = 'data:text/calendar;charset=utf-8,'+encodeURIComponent(ics); return; }
+    const url = URL.createObjectURL(new Blob([ics], {type:'text/calendar;charset=utf-8'}));
+    const a = document.createElement('a'); a.href = url; a.download = name+'.ics'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url), 10000);
+    toast('Calendar file downloaded. Open it to add to your calendar.', []);
+  } catch(e){ toast('Couldn’t create the calendar file here. Try in Safari or Chrome.', []); }
+}
+const fileName = s => (s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'') || 'reminder').slice(0,40);
+let calTask = null;
+function openCal(t){ calTask = t; hideToast(); $('calDesc').textContent = t.title+' · '+describe(t,false).replace(/^./,c=>c.toUpperCase()); $('calGoogle').href = googleUrl(t); $('calScrim').classList.add('open'); }
+const closeCal = () => $('calScrim').classList.remove('open');
+$('calApple').onclick = () => { if (calTask) saveIcs([calTask], fileName(calTask.title)); };
+$('calGoogle').addEventListener('click', () => setTimeout(closeCal, 300));
+$('calClose').onclick = closeCal;
+$('calScrim').addEventListener('click', e => { if (e.target.id==='calScrim') closeCal(); });
+$('s-calall').onclick = () => {
+  const today = ymd(new Date());
+  const open = S.tasks.filter(t => t.repeat.type!=='none' || (!t.done && t.date >= today));
+  if (!open.length){ toast('No open reminders to add', []); return; }
+  saveIcs(open, 'alarm-buddy-reminders');
+};
+
 /* ---------- toast ---------- */
 let toastTimer = null;
 function toast(msg, acts){
@@ -822,21 +1097,23 @@ function hideToast(){ $('toast').classList.remove('show'); }
 /* ---------- voice input ---------- */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let dict = null, micMode = SR ? 'web' : 'none', listening = false, finalText = '', liveText = '', silence = null, cap = null, rec = null, micBroken = false;
-function setMicUI(state){
+function setStatus(t){ $('statusText').textContent = t; }
+function setMode(state){
   const a = $('assist');
   a.classList.toggle('listening', state==='listening'); a.classList.toggle('thinking', state==='thinking');
   $('mic').innerHTML = I(state==='listening' ? 'i-stop' : 'i-mic');
   $('mic').setAttribute('aria-label', state==='listening' ? 'Stop listening' : 'Speak to Alarm Buddy');
-  $('prompt').textContent = state==='listening' ? 'I’m listening…' : state==='thinking' ? 'Let me sort that out…' :
-    (micMode==='none' || micBroken) ? 'Type what you need to do below' : 'Tap the mic and tell me what you need to do';
-  $('mic').disabled = (micMode==='none' || micBroken) && state!=='listening';
+  const off = micMode==='none' || micBroken;
+  setStatus(state==='listening' ? 'Listening…' : state==='thinking' ? 'Thinking…' : off ? 'Type below to talk to me' : 'Tap to talk');
+  $('mic').disabled = off && state!=='listening';
 }
-function micUnavailable(msg){ micBroken = true; listening = false; setMicUI('idle'); $('heard').textContent = msg; $('heard').classList.remove('live'); setTimeout(()=>$('say').focus(), 50); }
-function showLive(){ const t = (finalText+' '+liveText).trim(); $('heard').textContent = t ? '“'+t+'”' : 'Go ahead, I’m listening.'; $('heard').classList.add('live'); }
+function micUnavailable(msg){ micBroken = true; listening = false; clearLive(); setMode('idle'); say(msg); setTimeout(()=>$('say').focus(), 50); }
+function showLive(){ const t = (finalText+' '+liveText).trim(); bubble('you', t || '…', true); }
 function finishListening(){
   if (!listening) return; listening = false; clearTimeout(silence); clearTimeout(cap);
   const text = (finalText+' '+liveText).trim(); finalText = liveText = '';
-  if (text) handle(text); else { setMicUI('idle'); $('heard').textContent = 'I didn’t catch that. Try again, or type it below.'; $('heard').classList.remove('live'); }
+  clearLive();
+  if (text) handle(text); else { setMode('idle'); bubble('bot', 'I didn’t catch that. Try again, or type it below.'); }
 }
 function bump(){ clearTimeout(silence); silence = setTimeout(stopListening, 2200); }
 function stopListening(){
@@ -848,11 +1125,11 @@ function startListening(){
   finalText = liveText = ''; hideToast();
   try { speechSynthesis.cancel(); } catch(e){}
   if (micMode==='dict'){
-    listening = true; setMicUI('listening'); showLive();
+    listening = true; setMode('listening'); showLive();
     dict.start().then(()=>{ bump(); }).catch(e => {
-      listening = false;
+      listening = false; clearLive();
       if (e && e.code==='not_granted') micUnavailable('Microphone access is off, so just type what you need below.');
-      else { setMicUI('idle'); $('heard').textContent = 'I couldn’t start the microphone. Try again, or type below.'; }
+      else { setMode('idle'); bubble('bot', 'I couldn’t start the microphone. Try again, or type below.'); }
     });
     cap = setTimeout(stopListening, 20000);
     return;
@@ -862,48 +1139,19 @@ function startListening(){
       rec = new SR(); rec.lang = navigator.language || 'en-US'; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
       rec.onresult = ev => { let f = '', l = ''; for (const r of ev.results){ if (r.isFinal) f += r[0].transcript; else l += r[0].transcript; } finalText = f; liveText = l; showLive(); };
       rec.onerror = ev => {
-        if (ev.error==='not-allowed' || ev.error==='service-not-allowed' || ev.error==='audio-capture'){ rec.onend = null; micUnavailable(ev.error==='audio-capture' ? 'I can’t find a microphone. You can type your reminder below.' : 'The microphone isn’t allowed here, so type your reminder below.'); }
-        else if (ev.error==='network'){ rec.onend = null; micUnavailable('Speech recognition needs an internet connection. Type your reminder below.'); }
+        if (ev.error==='not-allowed' || ev.error==='service-not-allowed' || ev.error==='audio-capture'){ rec.onend = null; micUnavailable(ev.error==='audio-capture' ? 'I can’t find a microphone. You can type below, or use the mic on your keyboard.' : 'The microphone isn’t allowed here. Type below, or use the mic on your keyboard.'); }
+        else if (ev.error==='network'){ rec.onend = null; micUnavailable('Speech recognition needs an internet connection. Type below instead.'); }
       };
       rec.onend = finishListening;
-      listening = true; setMicUI('listening'); showLive(); rec.start();
+      listening = true; setMode('listening'); showLive(); rec.start();
       cap = setTimeout(stopListening, 20000);
-    } catch(e){ micUnavailable('Voice input isn’t available here. Type your reminder below.'); }
+    } catch(e){ micUnavailable('Voice input isn’t available here. Type below, or use the mic on your keyboard.'); }
   }
 }
 $('mic').onclick = () => { if (listening) stopListening(); else if (!micBroken && micMode!=='none') startListening(); };
-
-/* ---------- AI interpretation (optional, inside Claude) ---------- */
-let sampleCap = null;
-async function askClaude(text){
-  if (!sampleCap) return null;
-  const now = new Date();
-  const prompt = 'You turn a spoken reminder request into JSON. Now is '+DAYN[now.getDay()]+' '+ymd(now)+' '+pad(now.getHours())+':'+pad(now.getMinutes())+' local time.\n'+
-    'Reply with JSON only, no prose: {"title": short task phrased as an instruction to the user in second person (e.g. "Take your supplements"), "date": "YYYY-MM-DD" (first occurrence, never in the past), "time": "HH:MM" 24-hour, "repeat": "none" | "daily" | "weekly", "days": array of weekday numbers 0=Sunday..6=Saturday (only for weekly)}.\n'+
-    'If no time is given, pick a sensible one for the task. Request: '+JSON.stringify(text);
-  const ctl = new AbortController(); const to = setTimeout(()=>ctl.abort(), 12000);
-  try {
-    const r = await sampleCap(prompt, {modelTier:'quick', signal:ctl.signal});
-    const j = JSON.parse((r.text.match(/\{[\s\S]*\}/)||[''])[0]);
-    if (!j || !/^\d{2}:\d{2}$/.test(j.time) || !/^\d{4}-\d{2}-\d{2}$/.test(j.date || '')) return null;
-    const type = ['daily','weekly'].includes(j.repeat) ? j.repeat : 'none';
-    const days = type==='weekly' ? [...new Set((j.days||[]).map(Number).filter(n=>n>=0&&n<=6))].sort() : [];
-    if (type==='weekly' && !days.length) return null;
-    return {title:String(j.title||'Reminder').slice(0,120), date:j.date, time:j.time, repeat:{type,days}, guessed:false, confident:true};
-  } catch(e){ if (e && e.code==='not_granted') sampleCap = null; return null; }
-  finally { clearTimeout(to); }
-}
-async function handle(text){
-  text = text.trim(); if (!text) return;
-  $('heard').textContent = '“'+text+'”'; $('heard').classList.add('live');
-  let p = parse(text);
-  if (!p.confident && sampleCap){ setMicUI('thinking'); const ai = await askClaude(text); if (ai) p = ai; }
-  setMicUI('idle');
-  addTask(p);
-}
 $('sayForm').onsubmit = e => { e.preventDefault(); const v = $('say').value; if (!v.trim()) { $('say').focus(); return; } $('say').value = ''; handle(v); };
 
-const CHIPS = ['Remind me to stretch in 1 minute','Call Mum tomorrow at 7 pm','Drink water every day at 3 pm','Exercise every Monday, Wednesday and Friday at 6 pm'];
+const CHIPS = ['Remind me to stretch in 1 minute','Call Mum tomorrow at 7 pm','Drink water every day at 3 pm','Wake me up at 6 tomorrow'];
 $('chips').innerHTML = CHIPS.map(c=>'<button type="button" class="chip">'+esc(c)+'</button>').join('');
 $('chips').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; $('say').value = b.textContent; $('say').focus(); };
 
@@ -913,22 +1161,25 @@ S.settings = {...DEF, ...(S.settings||{})};
 const cutoff = ymd(addDays(new Date(),-14));
 for (const k of Object.keys(S.occ)) if (k.split('@')[1] < cutoff) delete S.occ[k];
 for (const k of Object.keys(S.occ)) if (S.occ[k].status==='ringing') S.occ[k].status = 'nag';
-save(); render(); setMicUI('idle'); updateSound();
+save(); render(); setMode('idle'); updateSound();
+bubble('bot', 'Hi! Tell me what you need to remember, and when. I’ll take care of the rest.');
 setInterval(checkDue, 5000);
 let lastMin = new Date().getMinutes();
 setInterval(() => { const m = new Date().getMinutes(); if (m!==lastMin){ lastMin = m; if (!$('editScrim').classList.contains('open')) render(); } }, 5000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden){ clearInterval(titleTimer); if (!current) document.title = baseTitle; render(); checkDue(); } });
 setTimeout(checkDue, 800);
+checkAI();
 
 if (window.claude && typeof window.claude.use === 'function'){
   window.claude.use('dictation').then(d => { if (d){ dict = d; micMode = 'dict';
     d.onPartial(({text}) => { liveText = text; showLive(); bump(); });
     d.onFinal(({text}) => { finalText = (finalText+' '+text).trim(); liveText = ''; showLive(); bump(); });
     d.onState(({state}) => { if (state==='idle' && listening) finishListening(); });
-    micBroken = false; setMicUI('idle'); } }).catch(()=>{});
+    micBroken = false; setMode('idle'); } }).catch(()=>{});
   window.claude.use('tts').then(t => { ttsCap = t; }).catch(()=>{});
   window.claude.use('sample').then(s => { sampleCap = s; }).catch(()=>{});
 }
+
 /* ---------- installable app ---------- */
 const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 let framed = false; try { framed = window.top !== window; } catch(e){ framed = true; }
@@ -938,7 +1189,7 @@ $('installOk').onclick = () => { $('install').hidden = true; try { localStorage.
 if ('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost') && !framed){
   navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
-window.AlarmBuddy = {parse, state:()=>S, checkDue, dueList, buildIcs, googleUrl};
+window.AlarmBuddy = {parse, state:()=>S, checkDue, dueList, buildIcs, googleUrl, handle, applyTheme};
 }
 </script>
 </body>

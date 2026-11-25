@@ -16,8 +16,19 @@ Tell Alarm Buddy what you need to do, in your own words, and it turns that into 
 - Live transcript while you speak; listening stops on its own after a short pause.
 - If the microphone is unsupported or blocked, the mic is disabled with a clear message and typing still works.
 
-### Natural-language understanding
-Plain sentences become a task with a **title, date, time and repeat rule**:
+### Smart understanding (Gemini AI)
+Alarm Buddy understands what you *mean*, not just the words you said. A small server function (`api/understand.js`) sends your request to Google Gemini, which:
+- removes filler and meta words ("um", "I want you to remind me", "don't forget") and writes a clean task title ("Wash your wigs", "Wake up", "Meeting with Ada"),
+- works out the date, time and repeat from context ("wake me up at 6" means 6 AM; "by 9:41 p.m." means 21:41),
+- **asks a follow-up question** when you don't say when ("When should I remind you to take the goats outside?"), with quick-reply time chips,
+- answers simple questions about your schedule.
+
+The API key stays on the server. If the AI isn't set up or can't be reached, the app falls back to its built-in parser automatically.
+
+**Setup:** get a free API key at [aistudio.google.com](https://aistudio.google.com/apikey), then in Vercel open **Project → Settings → Environment Variables**, add `GEMINI_API_KEY` with your key, and redeploy. Optionally set `GEMINI_MODEL` to pin a specific model. **Settings → Smart understanding** in the app shows whether it's on.
+
+### Built-in parser (fallback)
+Without the AI, plain sentences still become a task with a **title, date, time and repeat rule**:
 
 | You say | Alarm Buddy creates |
 | --- | --- |
@@ -67,8 +78,11 @@ Your phone's calendar then alerts you even when Alarm Buddy is closed or you're 
 - A service worker caches the app so it opens without a connection.
 - iPhone users get a one-time "Add to Home Screen" hint in Safari.
 
+### Light, dark and auto themes
+A theme switch in the header: Light, Dark, or Auto (follows your device). Your choice is remembered.
+
 ### Design
-Friendly and calm: lavender accent (`#8B5CF6`), white and soft neutral surfaces, rounded cards, subtle shadows, gentle breathing and pulsing animation on the microphone, Plus Jakarta Sans. Responsive from phones to desktop, with light and dark mode, and reduced motion respected.
+Soft and premium: a living animated orb as the microphone (it breathes, ripples while listening, swirls while thinking and pulses while speaking), a chat-style conversation, frosted-glass cards over a lavender glow, an **Up next** card with a countdown, a **timeline** for today with a "Now" line, and upcoming reminders grouped by day. Friendly and calm: lavender accent (`#8B5CF6`), white and soft neutral surfaces, rounded cards, subtle shadows, gentle breathing and pulsing animation on the microphone, Plus Jakarta Sans. Responsive from phones to desktop, with light and dark mode, and reduced motion respected.
 
 ---
 
@@ -88,6 +102,8 @@ Friendly and calm: lavender accent (`#8B5CF6`), white and soft neutral surfaces,
 ```
 alarm-buddy/
 ├── index.html             # The whole app: markup, styles and logic (no build step)
+├── api/
+│   └── understand.js      # Serverless function: Gemini-powered language understanding
 ├── manifest.webmanifest   # PWA manifest (name, colours, icons, standalone display)
 ├── sw.js                  # Service worker: offline app shell + font caching
 ├── icons/
@@ -101,7 +117,7 @@ alarm-buddy/
 
 Inside `index.html` the script is organised into clear sections: natural-language parser, state and storage, rendering, task actions, edit sheet, settings, sound (speech synthesis and chime), reminders engine, calendar export, voice input, and boot.
 
-**Tech:** plain HTML, CSS and JavaScript with no framework or dependencies. It uses the Web Speech API (`SpeechRecognition`, `speechSynthesis`), Web Audio, `localStorage`, Service Worker and Cache API, and the iCalendar (RFC 5545) format.
+**Tech:** plain HTML, CSS and JavaScript with no framework or dependencies, plus one Node serverless function on Vercel that calls the Gemini REST API. It uses the Web Speech API (`SpeechRecognition`, `speechSynthesis`), Web Audio, `localStorage`, Service Worker and Cache API, and the iCalendar (RFC 5545) format.
 
 When opened inside Claude as an artifact, the app can also use Claude's dictation, voice and language understanding as fallbacks. These are optional and ignored everywhere else.
 
@@ -118,13 +134,14 @@ python3 -m http.server 8080
 npx serve .
 ```
 
-Then open http://localhost:8080.
+Then open http://localhost:8080. The AI endpoint only runs on Vercel (or with `vercel dev`); locally the app uses its built-in parser.
 
 ## Deploy on Vercel
 
 1. In Vercel, go to **Add New → Project** and import this repository.
 2. **Framework Preset:** Other. Leave the Build Command and Output Directory empty, and keep the Root Directory as `./`.
-3. Click **Deploy**.
+3. Under **Environment Variables**, add `GEMINI_API_KEY` (optional, but needed for smart understanding).
+4. Click **Deploy**.
 
 Every push to `main` redeploys automatically. On iPhone, open the deployed link in Safari, then tap **Share → Add to Home Screen**.
 
@@ -136,3 +153,4 @@ Every push to `main` redeploys automatically. On iPhone, open the deployed link 
 - [ ] Sync tasks across devices.
 - [ ] Live calendar subscription (a feed that updates when tasks change) instead of one-time exports.
 - [ ] Several reminders in one sentence ("…and also…").
+- [ ] Edit or cancel reminders by voice ("move my gym to 7").
