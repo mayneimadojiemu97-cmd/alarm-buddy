@@ -99,7 +99,7 @@ module.exports = async function handler(req, res) {
   // Prefer GEMINI_API_KEY, but accept the key under any variable name (Gemini keys start with "AIza").
   const key = (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY ||
     Object.values(process.env).find(v => typeof v === 'string' && /^AIza[0-9A-Za-z_-]{30,}$/.test(v.trim())) || '').trim();
-  if (req.method === 'GET') return res.status(200).json({ ok: true, ai: !!key });
+  if (req.method === 'GET') return res.status(200).json({ ok: true, ai: !!key, version: '2026-11-25.4', envCount: Object.keys(process.env).length });
   if (req.method !== 'POST') return res.status(405).json({ error: 'method_not_allowed' });
   if (!key) return res.status(503).json({ error: 'not_configured' });
 
