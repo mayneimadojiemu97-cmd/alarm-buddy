@@ -144,7 +144,7 @@ form.say button{border:0;border-radius:14px;background:var(--lav);color:#fff;wid
 .next .count span{font-size:13px;color:var(--mute)}
 .next.empty{grid-template-columns:auto 1fr}
 
-section.list{border-radius:28px;padding:22px 22px 12px;margin-bottom:20px}
+section.list,details.list{border-radius:28px;padding:22px 22px 12px;margin-bottom:20px}
 .lh{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:8px}
 h2{font-size:20px;margin:0;letter-spacing:-.015em;font-weight:800}
 .count2{color:var(--mute);font-size:14px}
@@ -192,10 +192,16 @@ ul{list-style:none;margin:0;padding:0}
 .group+.row.nt{border-top:0}
 .cl .t{color:var(--mute)}
 .undo{border:0;background:none;color:var(--lavink);font-weight:700;font-size:14px;min-height:40px}
-details.list>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:baseline;gap:12px;min-height:30px}
+details.list{padding-bottom:22px}
+details.list[open]{padding-bottom:12px}
+details.list>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;margin:-4px 0;border-radius:14px}
 details.list>summary::-webkit-details-marker{display:none}
-details.list>summary .chev{color:var(--mute);font-size:14px;font-weight:600}
-details.list[open]>summary{margin-bottom:8px}
+details.list>summary .chev{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:14px;font-weight:600}
+details.list>summary .chev .pill{background:var(--soft);color:var(--lavink)}
+details.list>summary .chev svg{width:18px;height:18px;transition:transform .2s}
+details.list[open]>summary .chev svg{transform:rotate(180deg)}
+details.list>summary:hover .chev{color:var(--lavink)}
+details.list[open]>summary{margin-bottom:10px}
 
 /* sheets */
 .scrim{position:fixed;inset:0;background:rgb(16 8 36/.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:none;place-items:center;padding:16px;z-index:20}
@@ -248,7 +254,7 @@ header{margin-bottom:16px}
 .brand span.name{font-size:17px}
 .assist{padding:22px 16px 18px;border-radius:28px}
 .stage{height:196px}.orb{width:128px;height:128px}.halo{width:176px;height:176px}.ripple{width:128px;height:128px}
-section.list{padding:18px 14px 8px;border-radius:24px}
+section.list,details.list{padding:18px 14px 8px;border-radius:24px}
 .next{padding:16px;gap:12px;border-radius:24px;grid-template-columns:auto minmax(0,1fr)}
 .next .ring{width:48px;height:48px;border-radius:15px}
 .next .count{grid-column:1/-1;text-align:left;display:flex;align-items:baseline;gap:8px;padding-top:10px;border-top:1px solid var(--line)}
@@ -280,6 +286,7 @@ section.list{padding:18px 14px 8px;border-radius:24px}
 <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
 <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
 <symbol id="i-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17A8.5 8.5 0 0 0 12 3.5z" fill="currentColor"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
 <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
 </svg>
 
@@ -334,7 +341,7 @@ section.list{padding:18px 14px 8px;border-radius:24px}
         <ul id="upList"></ul>
       </section>
       <details class="list glass" id="doneBox">
-        <summary><h2>Completed</h2><span class="chev" id="doneCount">Show</span></summary>
+        <summary><h2>Completed</h2><span class="chev"><span class="pill" id="doneCount">None yet</span><svg class="icon"><use href="#i-down"/></svg></span></summary>
         <ul id="doneList"></ul>
       </details>
     </main>
